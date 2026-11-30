@@ -1,0 +1,10 @@
+{
+  "name": "macar-showdown-movil",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Macar Showdown para el móvil: script de Safari (app Userscripts) para jugar en Showdown con tus equipos, apuntes y partidas en OneDrive.",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/run.js && node build.js && node --check dist/macar-showdown.user.js"
+  }
+}
