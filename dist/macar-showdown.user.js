@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Macar Showdown (móvil)
 // @namespace    https://github.com/Macar218
-// @version      0.1.0
-// @description  Juega en Showdown con tus equipos, apuntes por turno, partidas guardadas en OneDrive y visor para analizarlas.
+// @version      0.2.0
+// @description  Juega en Showdown con tus equipos, apuntes por turno, partidas que mandas a OneDrive desde Archivos y visor para analizarlas.
 // @match        https://play.pokemonshowdown.com/*
 // @run-at       document-start
 // @inject-into  page
@@ -16,7 +16,7 @@
 'use strict';
 if (window.__macarMovil) return;
 window.__macarMovil = true;
-const CSS = ".msm{--bg:#080b15;--shell:#10142a;--surface:#121830;--surface2:#1a2142;--ink:#eaf0ff;--muted:#8d99bb;--line:#27315a;--accent:#2ee6ff;--accent-ink:#00141a;--good:#3ddc84;--good-soft:rgba(61,220,132,.15);--bad:#ff6b6b;--bad-soft:rgba(255,107,107,.15);--warn:#ffc24b;--warn-soft:rgba(255,194,75,.15);font:14px/1.4 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--ink);-webkit-text-size-adjust:100%}\n.msm *{box-sizing:border-box}\n.msm button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}\n#msmTab{position:fixed;right:0;top:42%;z-index:10001;width:30px;height:44px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--shell);color:var(--accent);font:700 16px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.4);padding:0}\n#msmTab small{position:absolute;top:-6px;left:-6px;min-width:16px;height:16px;border-radius:8px;background:var(--warn);color:#000;font-size:10px;line-height:16px}\n#msmTab.warn{color:var(--warn)}\n#msmBar{position:fixed;right:0;top:calc(42% + 50px);z-index:10000;display:flex;flex-direction:column;gap:4px}\n#msmBar[hidden]{display:none}\n.msm-bt{position:relative;width:40px;height:38px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:rgba(16,20,42,.92);font-weight:700;font-size:16px;padding:0}\n.msm-bt.t{font-size:12px;color:var(--accent)}\n.msm-bt.t.pin{color:var(--warn)}\n.msm-bt.look{color:var(--warn)}.msm-bt.bad{color:var(--bad)}.msm-bt.good{color:var(--good)}\n.msm-bt small{position:absolute;top:1px;left:3px;font-size:9px;color:var(--muted)}\n.msm-bt:active,.msm-mk:active{transform:scale(.94)}\n#msmSheet{position:fixed;left:0;right:0;bottom:0;z-index:10002;max-height:62vh;display:flex;flex-direction:column;background:var(--shell);border-top:2px solid var(--accent);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.5);padding-bottom:env(safe-area-inset-bottom)}\n#msmSheet[hidden]{display:none}\n@media (orientation:landscape) and (max-height:500px){#msmSheet{left:auto;width:min(420px,60vw);top:0;max-height:none;border-radius:14px 0 0 14px;border-top:0;border-left:2px solid var(--accent)}}\n.msm-shead{display:flex;align-items:center;gap:6px;padding:8px 8px 6px;border-bottom:1px solid var(--line)}\n.msm-sbody{overflow:auto;padding:10px 12px 14px;-webkit-overflow-scrolling:touch}\n.msm-tabs{display:flex;gap:4px;flex:1;overflow-x:auto}\n.msm-tabs button{flex:1;white-space:nowrap;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 8px;color:var(--muted);font-weight:600}\n.msm-tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}\n.msm-btn{border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:7px 11px;min-height:36px;font-weight:600}\n.msm-btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}\n.msm-btn:disabled{opacity:.45}\n.msm-row{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}\n.msm-row input{flex:1;min-width:120px}\n.msm input,.msm textarea,.msm select{font:16px/1.35 system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}\n.msm textarea{resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}\n.msm-note{color:var(--muted);font-size:13px;margin:6px 0}\n.msm .bad,.msm-note.bad{color:var(--bad)}\n.msm-h{font-weight:700;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:var(--muted)}\n.msm-f{display:block;margin:8px 0;color:var(--muted);font-size:13px}\n.msm-f input{margin-top:4px}\n.msm-check{display:flex;gap:8px;align-items:center;margin:10px 0}\n.msm-check input{width:20px;height:20px}\n.msm-turn{color:var(--muted)}\n.msm-tn{font-size:18px;color:var(--accent);min-width:36px;text-align:center}\n.msm-marks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}\n.msm-mk{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 8px;font-weight:700}\n.msm-mk.look{color:var(--warn);background:var(--warn-soft)}.msm-mk.bad{color:var(--bad);background:var(--bad-soft)}.msm-mk.good{color:var(--good);background:var(--good-soft)}\n.msm-seg{display:flex;gap:4px;margin:4px 0 8px;flex-wrap:wrap}\n.msm-seg button{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 6px;color:var(--muted);font-weight:600;white-space:nowrap}\n.msm-seg button.on{background:var(--surface2);color:var(--ink);border-color:var(--accent)}\n.msm-seg button.on.bad{color:var(--bad);border-color:var(--bad)}.msm-seg button.on.good{color:var(--good);border-color:var(--good)}\n.msm-games{display:flex;flex-direction:column;gap:4px}\n.msm-game{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 8px;position:relative}\n.msm-gm{flex:1;min-width:0;display:flex;flex-direction:column}\n.msm-gm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.msm-gm small{color:var(--muted)}\n.msm-res{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;font-weight:800;background:var(--surface2);color:var(--muted);flex:none}\n.msm-res.win{background:var(--good-soft);color:var(--good)}.msm-res.loss{background:var(--bad-soft);color:var(--bad)}\n.msm-mons{display:inline-flex;flex:none}\n.msm-mons img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;margin:-2px -3px}\n.msm-flag{position:absolute;top:3px;right:6px;font-style:normal;font-weight:800;font-size:11px}\n.msm-flag.look{color:var(--warn)}.msm-flag.done{color:var(--good)}\n.msm-team{border:1px solid var(--line);background:var(--surface);border-radius:10px;margin:0 0 6px}\n.msm-tname{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;border:0;background:none;padding:8px 10px;text-align:left}\n.msm-tbody{padding:0 10px 10px}\n.msm-tbody pre{white-space:pre-wrap;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:40vh;overflow:auto;margin:0 0 8px}\n#msmToast{position:fixed;left:50%;top:10px;transform:translate(-50%,-80px);z-index:10010;background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:8px 14px;transition:transform .2s;pointer-events:none;max-width:90vw}\n#msmToast.show{transform:translate(-50%,env(safe-area-inset-top))}\n#msmToast.bad{border-color:var(--bad);color:var(--bad)}\n#msmViewer{position:fixed;inset:0;z-index:10005;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}\n.msm-vtop{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--shell)}\n.msm-vtitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.msm-vtitle small{color:var(--muted)}\n.msm-vbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}\n.msm-vleft{flex:none}\n.msm-vright{flex:1;padding:8px 10px}\n@media (orientation:landscape){.msm-vbody{flex-direction:row;overflow:hidden}.msm-vleft{width:58%;overflow:auto}.msm-vright{overflow:auto}}\n.msm-stage{position:relative;width:100%;overflow:hidden;background:#000}\n.msm-scale{position:absolute;left:0;top:0;width:640px;height:360px;transform-origin:0 0}\n.msm-scale .battle{position:relative!important;left:0!important;top:0!important;width:640px!important;height:360px!important;margin:0!important}\n.msm-hidelog{display:none!important}\n.msm-ctl{display:flex;gap:6px;justify-content:center;align-items:center;padding:8px}\n.msm-ctl .msm-turn b{color:var(--accent);font-size:16px}\n.msm-add{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);margin:8px 0}\n.msm-lines{display:flex;flex-direction:column;gap:3px}\n.msm-line{border-left:3px solid var(--line);padding:5px 8px;background:var(--surface);border-radius:0 8px 8px 0;font-size:14px}\n.msm-line[data-vgo]{cursor:pointer}\n.msm-line b{color:var(--accent)}\n.msm-line.bad{border-left-color:var(--bad)}.msm-line.good{border-left-color:var(--good)}.msm-line.look{border-left-color:var(--warn)}\n.msm-raw{margin-top:10px;color:var(--muted)}\n.msm-raw textarea{margin-top:6px}\n.msm-chips{display:flex;flex-wrap:wrap;gap:5px}\n.msm-chip{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:6px 11px;color:var(--muted)}\n.msm-chip.on{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}\n.msm-chip.good.on{background:var(--good-soft);color:var(--good);border-color:var(--good)}\n";
+const CSS = ".msm{--bg:#080b15;--shell:#10142a;--surface:#121830;--surface2:#1a2142;--ink:#eaf0ff;--muted:#8d99bb;--line:#27315a;--accent:#2ee6ff;--accent-ink:#00141a;--good:#3ddc84;--good-soft:rgba(61,220,132,.15);--bad:#ff6b6b;--bad-soft:rgba(255,107,107,.15);--warn:#ffc24b;--warn-soft:rgba(255,194,75,.15);font:14px/1.4 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--ink);-webkit-text-size-adjust:100%}\n.msm *{box-sizing:border-box}\n.msm button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}\n#msmTab{position:fixed;right:0;top:42%;z-index:10001;width:30px;height:44px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--shell);color:var(--accent);font:700 16px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.4);padding:0}\n#msmTab small{position:absolute;top:-6px;left:-6px;min-width:16px;height:16px;border-radius:8px;background:var(--warn);color:#000;font-size:10px;line-height:16px}\n#msmTab.warn{color:var(--warn)}\n#msmBar{position:fixed;right:0;top:calc(42% + 50px);z-index:10000;display:flex;flex-direction:column;gap:4px}\n#msmBar[hidden]{display:none}\n.msm-bt{position:relative;width:40px;height:38px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:rgba(16,20,42,.92);font-weight:700;font-size:16px;padding:0}\n.msm-bt.t{font-size:12px;color:var(--accent)}\n.msm-bt.t.pin{color:var(--warn)}\n.msm-bt.look{color:var(--warn)}.msm-bt.bad{color:var(--bad)}.msm-bt.good{color:var(--good)}\n.msm-bt small{position:absolute;top:1px;left:3px;font-size:9px;color:var(--muted)}\n.msm-bt:active,.msm-mk:active{transform:scale(.94)}\n#msmSheet{position:fixed;left:0;right:0;bottom:0;z-index:10002;max-height:62vh;display:flex;flex-direction:column;background:var(--shell);border-top:2px solid var(--accent);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.5);padding-bottom:env(safe-area-inset-bottom)}\n#msmSheet[hidden]{display:none}\n@media (orientation:landscape) and (max-height:500px){#msmSheet{left:auto;width:min(420px,60vw);top:0;max-height:none;border-radius:14px 0 0 14px;border-top:0;border-left:2px solid var(--accent)}}\n.msm-shead{display:flex;align-items:center;gap:6px;padding:8px 8px 6px;border-bottom:1px solid var(--line)}\n.msm-sbody{overflow:auto;padding:10px 12px 14px;-webkit-overflow-scrolling:touch}\n.msm-tabs{display:flex;gap:4px;flex:1;overflow-x:auto}\n.msm-tabs button{flex:1;white-space:nowrap;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 8px;color:var(--muted);font-weight:600}\n.msm-tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}\n.msm-btn{border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:7px 11px;min-height:36px;font-weight:600}\n.msm-btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}\n.msm-btn:disabled{opacity:.45}\n.msm-row{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}\n.msm-row input{flex:1;min-width:120px}\n.msm input,.msm textarea,.msm select{font:16px/1.35 system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}\n.msm textarea{resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}\n.msm-note{color:var(--muted);font-size:13px;margin:6px 0}\n.msm .bad,.msm-note.bad{color:var(--bad)}\n.msm-h{font-weight:700;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:var(--muted)}\n.msm-f{display:block;margin:8px 0;color:var(--muted);font-size:13px}\n.msm-f input{margin-top:4px}\n.msm-check{display:flex;gap:8px;align-items:center;margin:10px 0}\n.msm-check input{width:20px;height:20px}\n.msm-turn{color:var(--muted)}\n.msm-tn{font-size:18px;color:var(--accent);min-width:36px;text-align:center}\n.msm-marks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}\n.msm-mk{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 8px;font-weight:700}\n.msm-mk.look{color:var(--warn);background:var(--warn-soft)}.msm-mk.bad{color:var(--bad);background:var(--bad-soft)}.msm-mk.good{color:var(--good);background:var(--good-soft)}\n.msm-seg{display:flex;gap:4px;margin:4px 0 8px;flex-wrap:wrap}\n.msm-seg button{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 6px;color:var(--muted);font-weight:600;white-space:nowrap}\n.msm-seg button.on{background:var(--surface2);color:var(--ink);border-color:var(--accent)}\n.msm-seg button.on.bad{color:var(--bad);border-color:var(--bad)}.msm-seg button.on.good{color:var(--good);border-color:var(--good)}\n.msm-games{display:flex;flex-direction:column;gap:4px}\n.msm-game{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 8px;position:relative}\n.msm-gm{flex:1;min-width:0;display:flex;flex-direction:column}\n.msm-gm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.msm-gm small{color:var(--muted)}\n.msm-res{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;font-weight:800;background:var(--surface2);color:var(--muted);flex:none}\n.msm-res.win{background:var(--good-soft);color:var(--good)}.msm-res.loss{background:var(--bad-soft);color:var(--bad)}\n.msm-mons{display:inline-flex;flex:none}\n.msm-mons img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;margin:-2px -3px}\n.msm-flag{position:absolute;top:3px;right:6px;font-style:normal;font-weight:800;font-size:11px}\n.msm-flag.look{color:var(--warn)}.msm-flag.done{color:var(--good)}\n.msm-team{border:1px solid var(--line);background:var(--surface);border-radius:10px;margin:0 0 6px}\n.msm-tname{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;border:0;background:none;padding:8px 10px;text-align:left}\n.msm-tbody{padding:0 10px 10px}\n.msm-tbody pre{white-space:pre-wrap;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:40vh;overflow:auto;margin:0 0 8px}\n#msmToast{position:fixed;left:50%;top:10px;transform:translate(-50%,-80px);z-index:10010;background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:8px 14px;transition:transform .2s;pointer-events:none;max-width:90vw}\n#msmToast.show{transform:translate(-50%,env(safe-area-inset-top))}\n#msmToast.bad{border-color:var(--bad);color:var(--bad)}\n#msmViewer{position:fixed;inset:0;z-index:10005;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}\n.msm-vtop{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--shell)}\n.msm-vtitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.msm-vtitle small{color:var(--muted)}\n.msm-vbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}\n.msm-vleft{flex:none}\n.msm-vright{flex:1;padding:8px 10px}\n@media (orientation:landscape){.msm-vbody{flex-direction:row;overflow:hidden}.msm-vleft{width:58%;overflow:auto}.msm-vright{overflow:auto}}\n.msm-stage{position:relative;width:100%;overflow:hidden;background:#000}\n.msm-scale{position:absolute;left:0;top:0;width:640px;height:360px;transform-origin:0 0}\n.msm-scale .battle{position:relative!important;left:0!important;top:0!important;width:640px!important;height:360px!important;margin:0!important}\n.msm-hidelog{display:none!important}\n.msm-ctl{display:flex;gap:6px;justify-content:center;align-items:center;padding:8px}\n.msm-ctl .msm-turn b{color:var(--accent);font-size:16px}\n.msm-add{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);margin:8px 0}\n.msm-lines{display:flex;flex-direction:column;gap:3px}\n.msm-line{border-left:3px solid var(--line);padding:5px 8px;background:var(--surface);border-radius:0 8px 8px 0;font-size:14px}\n.msm-line[data-vgo]{cursor:pointer}\n.msm-line b{color:var(--accent)}\n.msm-line.bad{border-left-color:var(--bad)}.msm-line.good{border-left-color:var(--good)}.msm-line.look{border-left-color:var(--warn)}\n.msm-raw{margin-top:10px;color:var(--muted)}\n.msm-raw textarea{margin-top:6px}\n.msm-chips{display:flex;flex-wrap:wrap;gap:5px}\n.msm-chip{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:6px 11px;color:var(--muted)}\n.msm-chip.on{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}\n.msm-chip.good.on{background:var(--good-soft);color:var(--good);border-color:var(--good)}\n.msm-warn{color:var(--warn)}\n";
 // Copia de src/parser.js de macar-showdown (no editar aquí: copiar de allí si cambia).
 
 /*
@@ -370,15 +370,15 @@ function brief(m, names) {
 
 
 
-// Macar Showdown (móvil) · lo que corre en la página de Showdown: OneDrive, equipos, apuntes, captura y visor.
-const VERSION = '0.1.0';
+// Macar Showdown (móvil) · lo que corre en la página de Showdown: archivos (OneDrive por la app Archivos), equipos, apuntes, captura y visor.
+const VERSION = '0.2.0';
 const NS = 'msm.';
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem(NS + k); } catch (e) { /* nada */ } }
 };
-const CFG = Object.assign({ clientId: '', folder: 'Macar Showdown', lang: 'en', capture: true, bar: true }, LS.get('cfg', {}));
+const CFG = Object.assign({ lang: 'en', capture: true, bar: true }, LS.get('cfg', {}));
 const saveCfg = () => LS.set('cfg', CFG);
 const tt = (es, en) => (CFG.lang === 'es' ? es : en);
 const lbl = w => (CFG.lang === 'es' ? w.es : w.en);
@@ -386,96 +386,63 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const $q = (s, r = document) => r.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-/* ---------------- OneDrive (Microsoft Graph, inicio de sesión PKCE para páginas web) ---------------- */
-const AUTH = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
-const SCOPE = 'Files.ReadWrite offline_access';
-const REDIRECT = location.origin + '/';
-const GRAPH = 'https://graph.microsoft.com/v1.0/me/drive/root:';
-const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const rand = n => b64url(crypto.getRandomValues(new Uint8Array(n)));
-const qs = o => Object.keys(o).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(o[k])}`).join('&');
-
-const OD = {
-  err: '',
-  linked: () => !!LS.get('tok', null),
-  async login(silent) {
-    if (!CFG.clientId) { OD.err = tt('Falta el Client ID (Ajustes).', 'Client ID missing (Settings).'); UI.paint(); return; }
-    const verifier = rand(32), state = rand(16);
-    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-    LS.set('pkce', { verifier, state, silent: !!silent, back: location.pathname + location.hash });
-    LS.set('lastSilent', Date.now());
-    location.href = `${AUTH}/authorize?${qs({ client_id: CFG.clientId, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPE, code_challenge: challenge, code_challenge_method: 'S256', state, response_mode: 'query', prompt: silent ? 'none' : 'select_account' })}`;
-  },
-  /** Vuelta de Microsoft (?code=…&state=…): se canjea el código y se limpia la dirección. */
-  async back() {
-    const p = new URLSearchParams(location.search);
-    if (!p.has('state')) return;
-    const pk = LS.get('pkce', null);
-    if (!pk || p.get('state') !== pk.state) return;
-    LS.del('pkce');
-    history.replaceState(null, '', pk.back || '/');
-    if (p.get('error')) { OD.err = pk.silent ? tt('Vuelve a iniciar sesión en OneDrive.', 'Sign in to OneDrive again.') : (p.get('error_description') || p.get('error')).slice(0, 200); LS.set('needLogin', true); return; }
+/* ---------------- Partidas en el móvil (IndexedDB: cabe mucho más que en localStorage) ---------------- */
+// Cada partida: { id, m, dirty, b }. dirty = capturada o cambiada en el móvil y aún sin mandar al PC.
+const idOf = m => String((m && m.summary && m.summary.id) || matchId(brief(m, []).id || ''));
+const DB = {
+  map: new Map(), db: null, err: '',
+  async load() {
     try {
-      await OD.tokenReq({ grant_type: 'authorization_code', code: p.get('code'), redirect_uri: REDIRECT, code_verifier: pk.verifier });
-      LS.del('needLogin'); OD.err = '';
-    } catch (e) { OD.err = String(e.message || e); }
+      DB.db = await new Promise((res, rej) => { const r = indexedDB.open('msm', 1); r.onupgradeneeded = () => r.result.createObjectStore('m', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const all = await new Promise((res, rej) => { const q = DB.db.transaction('m').objectStore('m').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); });
+      for (const x of all) DB.map.set(x.id, x);
+    } catch (e) { DB.err = String(e.message || e); }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* nada */ }
   },
-  async tokenReq(body) {
-    const r = await fetch(`${AUTH}/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: qs(Object.assign({ client_id: CFG.clientId, scope: SCOPE }, body)) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.access_token) { const e = new Error(j.error_description ? j.error_description.split('\r\n')[0] : `HTTP ${r.status}`); e.code = j.error; throw e; }
-    LS.set('tok', { at: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, rt: j.refresh_token || (LS.get('tok', {}) || {}).rt || '' });
-    return j.access_token;
+  put(m, dirty) {
+    const id = idOf(m), x = { id, m, dirty: !!dirty, b: brief(m, myNames()) };
+    DB.map.set(id, x);
+    if (DB.db) { try { DB.db.transaction('m', 'readwrite').objectStore('m').put(x); } catch (e) { UI.toast(tt('No se pudo guardar en el móvil', 'Could not save on the phone'), true); } }
+    UI.paint();
+    return x;
   },
-  async token() {
-    const t = LS.get('tok', null);
-    if (!t) throw Object.assign(new Error(tt('Inicia sesión en OneDrive (Ajustes).', 'Sign in to OneDrive (Settings).')), { code: 'login' });
-    if (t.at && t.exp > Date.now() + 60000) return t.at;
-    try { return await OD.tokenReq({ grant_type: 'refresh_token', refresh_token: t.rt }); }
-    catch (e) {
-      if (e.code === 'invalid_grant' || e.code === 'interaction_required') { LS.set('needLogin', true); throw Object.assign(new Error(tt('La sesión de OneDrive caducó: vuelve a entrar.', 'OneDrive session expired: sign in again.')), { code: 'login' }); }
-      throw e;
+  get: id => DB.map.get(id),
+  pending: () => [...DB.map.values()].filter(x => x.dirty),
+  /** Apuntas algo en un combate que ya está guardado: se cambia y queda por mandar. */
+  notes(mid, txt) {
+    const x = DB.map.get(mid); if (!x) return;
+    const m = Object.assign({}, x.m, { notes: txt || '' });
+    if (hasLook(txt) && !m.mark) m.mark = { r: '', a: true };
+    m.summary = Object.assign({}, m.summary, { notes: m.notes, mark: m.mark || null });
+    DB.put(m, true);
+  }
+};
+
+/* ---------------- Archivos del iPhone (app OneDrive dentro de Archivos): elegir y mandar ---------------- */
+const Files = {
+  /** Abre Archivos para elegir .json. Tiene que llamarse en el mismo toque. */
+  pick(multiple) {
+    return new Promise(res => {
+      document.querySelectorAll('input.msm-file').forEach(x => x.remove());
+      const i = document.createElement('input');
+      i.type = 'file'; i.className = 'msm-file'; i.accept = '.json,application/json'; i.multiple = !!multiple; i.hidden = true;
+      i.addEventListener('change', () => { res([...(i.files || [])]); i.remove(); });
+      document.body.appendChild(i);
+      i.click();
+    });
+  },
+  async json(f) { return JSON.parse(await f.text()); },
+  /** Manda las partidas con la hoja de compartir (Guardar en Archivos → OneDrive). Sin ella, se descargan. */
+  async send(list) {
+    const files = list.map(x => new File([JSON.stringify(x.m)], matchFile(x.id), { type: 'application/json' }));
+    if (navigator.canShare && navigator.share && navigator.canShare({ files })) { await navigator.share({ files }); return 'share'; }
+    for (const f of files) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      await sleep(300);
     }
-  },
-  logout() { LS.del('tok'); LS.del('needLogin'); },
-  path: p => GRAPH + '/' + [CFG.folder].concat(p.split('/')).filter(Boolean).map(encodeURIComponent).join('/'),
-  async req(url, opt = {}, again = true) {
-    const at = await OD.token();
-    const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({}, opt.headers || {}, { Authorization: `Bearer ${at}` }) }));
-    if (r.status === 401 && again) { const t = LS.get('tok', {}); t.exp = 0; LS.set('tok', t); return OD.req(url, opt, false); }
-    return r;
-  },
-  /** Un JSON de la carpeta: { data, etag } o null si no existe. */
-  async get(p) {
-    const r = await OD.req(OD.path(p));
-    if (r.status === 404) return null;
-    if (!r.ok) throw new Error(`OneDrive ${r.status}`);
-    const j = await r.json();
-    const d = await fetch(j['@microsoft.graph.downloadUrl']);
-    if (!d.ok) throw new Error(`OneDrive ${d.status}`);
-    return { data: JSON.parse(await d.text()), etag: j.eTag };
-  },
-  /** Escribe un JSON; con etag, solo si nadie lo ha cambiado (si no, error 412). */
-  async put(p, obj, etag) {
-    const h = { 'Content-Type': 'application/json' };
-    if (etag) h['If-Match'] = etag;
-    const r = await OD.req(OD.path(p) + ':/content', { method: 'PUT', headers: h, body: JSON.stringify(obj) });
-    if (r.status === 412) throw Object.assign(new Error(tt('Alguien lo cambió a la vez', 'Changed elsewhere at the same time')), { code: 412 });
-    if (!r.ok) throw new Error(`OneDrive ${r.status}`);
-    return (await r.json()).eTag;
-  },
-  async list(folder) {
-    let url = OD.path(folder) + ':/children?$select=name,lastModifiedDateTime,size&$top=1000';
-    const out = [];
-    while (url) {
-      const r = await OD.req(url);
-      if (r.status === 404) return out;
-      if (!r.ok) throw new Error(`OneDrive ${r.status}`);
-      const j = await r.json();
-      for (const x of j.value || []) out.push({ name: x.name, t: Date.parse(x.lastModifiedDateTime) || 0, size: x.size || 0 });
-      url = j['@odata.nextLink'] || null;
-    }
-    return out;
+    return 'download';
   }
 };
 
@@ -500,14 +467,15 @@ function curBattle() {
 const spriteUrl = n => { let id = ''; try { const s = window.Dex && Dex.species && Dex.species.get(n); id = (s && s.spriteid) || ''; } catch (e) { id = ''; } return `https://play.pokemonshowdown.com/sprites/gen5/${id || toId(n)}.png`; };
 const monsHTML = (L, cls = '') => `<span class="msm-mons ${cls}">${(L || []).slice(0, 6).map(n => `<img src="${esc(spriteUrl(n))}" alt="${esc(n)}" title="${esc(n)}" loading="lazy">`).join('')}</span>`;
 
-/* ---------------- Equipos: de OneDrive al Teambuilder de Showdown ---------------- */
+/* ---------------- Equipos: de equipos.json (el del PC) al Teambuilder de Showdown ---------------- */
 const REG_OLD = 'gen9championsvgc2026regmc';
 const regOf = t => String((t && t.reg) || '').toLowerCase().replace(/[^a-z0-9]+/g, '').replace(/bo\d+$/, '') || REG_OLD;
 const Teams = {
   list: () => LS.get('teams', { at: 0, L: [] }),
-  async refresh() {
-    const r = await OD.get('equipos.json');
-    const L = (r && Array.isArray(r.data) ? r.data : []).filter(t => t && t.side !== 'foe').map(t => ({ id: t.id, name: t.name, notes: t.notes || '', text: t.text || '', reg: regOf(t), up: t.up || 0 }));
+  /** Lee equipos.json del PC (los rivales no). */
+  fromData(data) {
+    if (!Array.isArray(data)) throw new Error(tt('Ese archivo no es equipos.json', 'That file is not equipos.json'));
+    const L = data.filter(t => t && t.side !== 'foe' && t.text).map(t => ({ id: t.id, name: t.name, notes: t.notes || '', text: t.text || '', reg: regOf(t), up: t.up || 0 }));
     LS.set('teams', { at: Date.now(), L });
     return L;
   },
@@ -542,7 +510,7 @@ const Live = {
     // Solo las de los últimos combates: las viejas ya están en su partida.
     const keys = Object.keys(L); if (keys.length > 30) for (const k of keys.slice(0, keys.length - 30)) delete L[k];
     LS.set('live', L);
-    if (Q.has(mid)) Q.notes(mid, txt);
+    if (DB.get(mid)) DB.notes(mid, txt);
   },
   add(kind) {
     const b = curBattle(); if (!b) return null;
@@ -555,36 +523,6 @@ const Live = {
     return { mid: b.mid, t, w };
   },
   pin: null
-};
-
-/** Cola de partidas por subir a OneDrive (se queda en el móvil hasta que haya red y sesión). */
-const Q = {
-  all: () => LS.get('queue', {}),
-  has: mid => !!Q.all()[mid],
-  put(m) { const A = Q.all(); A[m.summary.id] = m; if (!LS.set('queue', A)) { UI.toast(tt('Sin sitio en el móvil para la cola', 'No space left for the queue'), true); } UI.paint(); Q.soon(); },
-  notes(mid, txt) { const A = Q.all(); if (!A[mid]) return; A[mid].notes = txt || ''; A[mid].summary.notes = A[mid].notes; if (hasLook(txt) && !A[mid].mark) A[mid].mark = A[mid].summary.mark = { r: '', a: true }; LS.set('queue', A); Q.soon(); },
-  timer: null, busy: false, err: '',
-  soon(ms = 1500) { clearTimeout(Q.timer); Q.timer = setTimeout(() => Q.run(), ms); },
-  async run() {
-    if (Q.busy || !navigator.onLine || !OD.linked()) return;
-    const ids = Object.keys(Q.all());
-    if (!ids.length) return;
-    Q.busy = true;
-    try {
-      for (const id of ids) {
-        const m = Q.all()[id]; if (!m) continue;
-        const f = `partidas/${matchFile(id)}`;
-        let r = await OD.get(f);
-        try { await OD.put(f, mergeMatch(r && r.data, m), r && r.etag); }
-        catch (e) { if (e.code !== 412) throw e; r = await OD.get(f); await OD.put(f, mergeMatch(r && r.data, m), r && r.etag); }
-        const A = Q.all(); if (A[id] && A[id].notes === m.notes && A[id].log === m.log) delete A[id]; LS.set('queue', A);
-        Games.dirty = true;
-      }
-      Q.err = '';
-    } catch (e) { Q.err = String(e.message || e); }
-    Q.busy = false;
-    UI.paint();
-  }
 };
 
 const Cap = {
@@ -611,8 +549,9 @@ const Cap = {
         const m = buildMatch({ id, log, me: myNames(), notes, teams: Teams.list().L });
         // Solo tus combates (los que miras de otros no se guardan) y con algo dentro.
         if (!m.summary.me || (!m.summary.turns && !m.summary.p1.name)) continue;
-        Q.put(m);
-        if (first) UI.toast(tt('Partida guardada', 'Battle saved') + (OD.linked() ? '' : tt(' (se subirá al entrar en OneDrive)', ' (uploads once you sign in to OneDrive)')));
+        const old = DB.get(m.summary.id);
+        DB.put(old ? mergeMatch(old.m, m) : m, true);
+        if (first) UI.toast(tt('Partida guardada en el móvil', 'Battle saved on the phone'));
       } catch (e) { UI.toast(String(e.message || e), true); }
     }
   }
@@ -620,39 +559,41 @@ const Cap = {
 
 /* ---------------- Partidas guardadas (lista) ---------------- */
 const Games = {
-  dirty: true, loading: false, err: '', shown: 40,
-  cache: () => LS.get('games', {}), // nombre → { t, b } (b = brief)
-  async refresh(more) {
-    if (Games.loading) return;
-    Games.loading = true; Games.err = ''; UI.paint();
+  /** Partidas del PC elegidas en Archivos: se quedan en el móvil para verlas. Si la tuya tiene cambios sin mandar, se juntan las notas. */
+  importData(list) {
+    let n = 0;
+    for (const m of list) {
+      if (!m || !m.log) continue;
+      const old = DB.get(idOf(m));
+      if (old && old.dirty) { const x = Object.assign({}, old.m, { notes: mergeNotes(old.m.notes, m.notes) }); x.summary = Object.assign({}, x.summary, { notes: x.notes }); DB.put(x, true); }
+      else DB.put(m, false);
+      n++;
+    }
+    return n;
+  },
+  async open() {
+    const files = await Files.pick(true);
+    if (!files.length) return;
+    UI.toast(tt('Leyendo…', 'Reading…'));
+    const L = [];
+    for (const f of files) { try { L.push(await Files.json(f)); } catch (e) { /* no es una partida */ } }
+    const n = Games.importData(L);
+    UI.toast(n ? tt(`${n} partidas en el móvil`, `${n} battles on the phone`) : tt('Ninguna partida en esos archivos', 'No battles in those files'), !n);
+  },
+  async send() {
+    const list = DB.pending();
+    if (!list.length) { UI.toast(tt('Nada por mandar', 'Nothing to send')); return; }
     try {
-      const files = (await OD.list('partidas')).filter(f => /\.json$/.test(f.name)).sort((a, b) => b.t - a.t);
-      if (more) Games.shown += 40;
-      const C = Games.cache(), keep = {};
-      const want = files.slice(0, Games.shown);
-      const todo = want.filter(f => !(C[f.name] && C[f.name].t === f.t));
-      let i = 0;
-      const worker = async () => {
-        while (i < todo.length) {
-          const f = todo[i++];
-          try { const r = await OD.get(`partidas/${f.name}`); if (r && r.data && r.data.log) C[f.name] = { t: f.t, b: brief(r.data, myNames()) }; } catch (e) { /* se reintenta la próxima vez */ }
-        }
-      };
-      await Promise.all([worker(), worker(), worker(), worker()]);
-      for (const f of want) if (C[f.name]) keep[f.name] = C[f.name];
-      LS.set('games', keep);
-      Games.total = files.length;
-      Games.dirty = false;
-    } catch (e) { Games.err = String(e.message || e); }
-    Games.loading = false;
-    UI.paint();
+      const how = await Files.send(list);
+      // Solo se dan por mandadas las que no cambiaron mientras tanto.
+      for (const x of list) { const y = DB.get(x.id); if (y && y.m === x.m) DB.put(y.m, false); }
+      UI.toast(how === 'share' ? tt(`${list.length} mandadas`, `${list.length} sent`) : tt('Descargadas: muévelas a OneDrive › Macar Showdown › partidas', 'Downloaded: move them to OneDrive › Macar Showdown › partidas'));
+    } catch (e) { UI.toast(e && e.name === 'AbortError' ? tt('Cancelado', 'Cancelled') : String((e && e.message) || e), true); }
   },
   rows() {
-    const C = Games.cache(), F = UI.f;
-    const qd = Q.all();
-    const L = Object.keys(C).map(n => Object.assign({ file: n }, C[n].b));
-    for (const id in qd) if (!C[matchFile(id)]) L.push(Object.assign({ file: matchFile(id), queued: true }, brief(qd[id], myNames())));
-    return L.filter(x => x.mine !== false || F.k === 'all')
+    const F = UI.f;
+    return [...DB.map.values()].map(x => Object.assign({ file: x.id, queued: x.dirty }, x.b))
+      .filter(x => x.mine !== false || F.k === 'all')
       .filter(x => F.k === 'look' ? x.look : F.k === 'done' ? x.done : F.k === 'win' ? x.res === 'win' : F.k === 'loss' ? x.res === 'loss' : true)
       .filter(x => !F.q || toId(x.op).includes(toId(F.q)) || (x.opP || []).some(s => toId(s).includes(toId(F.q))))
       .sort((a, b) => b.t - a.t);
@@ -661,18 +602,13 @@ const Games = {
 
 /* ---------------- Visor de partidas y análisis básico ---------------- */
 const V = {
-  m: null, etag: null, file: '', B: null, dirty: false, tab: 'notes', add: { kind: 'bad', k: '', text: '' },
-  async open(file) {
-    UI.toast(tt('Abriendo…', 'Opening…'));
-    let m = null, etag = null;
-    const id = file.replace(/\.json$/, '');
-    const qd = Object.values(Q.all()).find(x => matchFile(x.summary.id) === file);
-    try { const r = await OD.get(`partidas/${file}`); if (r) { m = r.data; etag = r.etag; } } catch (e) { if (!qd) { UI.toast(String(e.message || e), true); return; } }
-    if (!m && qd) m = qd;
+  m: null, id: '', B: null, dirty: false, tab: 'notes', add: { kind: 'bad', k: '', text: '' },
+  open(id) {
+    const x = DB.get(id), m = x && x.m;
     if (!m || !m.log) { UI.toast(tt('No se encontró la partida', 'Battle not found'), true); return; }
-    V.m = m; V.etag = etag; V.file = file; V.id = id; V.dirty = false;
+    V.m = m; V.id = id; V.dirty = false;
     V.notes = m.notes || ''; V.why = new Set((m.review && m.review.why) || []); V.lesson = (m.review && m.review.lesson) || ''; V.done = !!(m.mark && m.mark.a === 'done');
-    V.b = brief(m, myNames());
+    V.b = x.b || brief(m, myNames());
     V.render();
   },
   render() {
@@ -741,20 +677,12 @@ const V = {
     A.text = '';
     V.touch(); V.pane();
   },
-  async save() {
-    const btn = $q('#msmViewer [data-v="save"]'); if (btn) btn.disabled = true;
-    const patch = { notes: V.notes, why: [...V.why], lesson: V.lesson, done: V.done };
-    try {
-      const f = `partidas/${V.file}`;
-      let r = await OD.get(f);
-      const base = (r && r.data) || V.m;
-      const x = applyReview(base, patch);
-      try { V.etag = await OD.put(f, x, r && r.etag); }
-      catch (e) { if (e.code !== 412) throw e; r = await OD.get(f); V.etag = await OD.put(f, applyReview(r.data, patch), r.etag); }
-      V.m = x; V.dirty = false;
-      const C = Games.cache(); if (C[V.file]) { C[V.file].b = brief(x, myNames()); C[V.file].t = 0; LS.set('games', C); }
-      UI.toast(tt('Guardado en OneDrive', 'Saved to OneDrive'));
-    } catch (e) { UI.toast(String(e.message || e), true); if (btn) btn.disabled = false; }
+  save() {
+    const x = applyReview(V.m, { notes: V.notes, why: [...V.why], lesson: V.lesson, done: V.done });
+    DB.put(x, true);
+    V.m = x; V.dirty = false;
+    const s = $q('#msmViewer [data-v="save"]'); if (s) s.disabled = true;
+    UI.toast(tt('Guardado. Mándalo al PC desde Partidas.', 'Saved. Send it to the PC from Battles.'));
   },
   close() {
     if (V.dirty && !confirm(tt('Hay cambios sin guardar. ¿Salir sin guardar?', 'Unsaved changes. Leave without saving?'))) return;
@@ -805,9 +733,9 @@ const UI = {
     UI.bar();
     const tab = $q('#msmTab'), sh = $q('#msmSheet');
     if (!sh) return;
-    const pend = Object.keys(Q.all()).length;
+    const pend = DB.pending().length;
     tab.innerHTML = `M${pend ? `<small>${pend}</small>` : ''}`;
-    tab.classList.toggle('warn', !!(LS.get('needLogin', false) || (!OD.linked() && pend)));
+    tab.classList.toggle('warn', !!pend);
     sh.hidden = !UI.open;
     if (!UI.open) return;
     const b = curBattle();
@@ -830,42 +758,33 @@ const UI = {
       <p class="msm-note">${tt('Se guarda con la partida al terminar.', 'Saved with the battle when it ends.')}</p>`;
   },
   gamesHTML() {
-    if (!OD.linked()) return `<p class="msm-note">${tt('Inicia sesión en OneDrive (Ajustes) para ver tus partidas.', 'Sign in to OneDrive (Settings) to see your battles.')}</p>`;
-    if (Games.dirty && !Games.loading) setTimeout(() => Games.refresh(), 0);
-    const F = UI.f, rows = Games.rows();
+    const F = UI.f, rows = Games.rows(), pend = DB.pending().length;
     const ks = [['mine', tt('Todas', 'All')], ['look', tt('Por analizar', 'To analyse')], ['done', tt('Analizadas', 'Analysed')], ['win', 'W'], ['loss', 'L']];
-    return `<div class="msm-seg">${ks.map(([k, l]) => `<button data-fk="${k}" class="${F.k === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <div class="msm-row"><input id="msmQ" placeholder="${esc(tt('Rival o Pokémon', 'Rival or Pokémon'))}" value="${esc(F.q)}"><button class="msm-btn" data-a="greload">${Games.loading ? '…' : '↻'}</button></div>
-      ${Games.err ? `<p class="msm-note bad">${esc(Games.err)}</p>` : ''}
+    return `<div class="msm-row"><button class="msm-btn primary" data-a="gsend" ${pend ? '' : 'disabled'}>⇪ ${pend ? tt(`Mandar ${pend} al PC`, `Send ${pend} to PC`) : tt('Todo mandado', 'All sent')}</button><button class="msm-btn" data-a="gopen">📂 ${tt('Abrir del PC', 'Open from PC')}</button></div>
+      <p class="msm-note">${tt('Guárdalas en OneDrive › Macar Showdown › partidas.', 'Save them in OneDrive › Macar Showdown › partidas.')}</p>
+      <div class="msm-seg">${ks.map(([k, l]) => `<button data-fk="${k}" class="${F.k === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="msm-row"><input id="msmQ" placeholder="${esc(tt('Rival o Pokémon', 'Rival or Pokémon'))}" value="${esc(F.q)}"></div>
+      ${DB.err ? `<p class="msm-note bad">${esc(DB.err)}</p>` : ''}
       <div class="msm-games">${rows.map(x => `<button class="msm-game" data-open="${esc(x.file)}"><span class="msm-res ${x.res || ''}">${x.res === 'win' ? 'W' : x.res === 'loss' ? 'L' : '–'}</span>
-        <span class="msm-gm"><b>${esc(x.op || '?')}</b><small>${new Date(x.t).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · T${x.turns}${x.notes ? ` · ✎${x.notes}` : ''}${x.queued ? ` · ${tt('por subir', 'to upload')}` : ''}</small></span>
-        ${monsHTML(x.opP)}${x.look ? '<i class="msm-flag look">?</i>' : x.done ? '<i class="msm-flag done">✓</i>' : ''}</button>`).join('') || `<p class="msm-note">${Games.loading ? tt('Cargando…', 'Loading…') : tt('Ninguna partida.', 'No battles.')}</p>`}</div>
-      ${Games.total > Games.shown ? `<button class="msm-btn" data-a="gmore">${tt('Cargar más', 'Load more')} (${Games.total - Games.shown})</button>` : ''}`;
+        <span class="msm-gm"><b>${esc(x.op || '?')}</b><small>${new Date(x.t).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · T${x.turns}${x.notes ? ` · ✎${x.notes}` : ''}${x.queued ? ` · <span class="msm-warn">${tt('por mandar', 'to send')}</span>` : ''}</small></span>
+        ${monsHTML(x.opP)}${x.look ? '<i class="msm-flag look">?</i>' : x.done ? '<i class="msm-flag done">✓</i>' : ''}</button>`).join('') || `<p class="msm-note">${tt('Aún no hay partidas. Las que juegues aquí salen solas; las del PC, con «Abrir del PC».', 'No battles yet. The ones you play here show up on their own; the PC ones, with «Open from PC».')}</p>`}</div>`;
   },
   teamsHTML() {
-    if (!OD.linked()) return `<p class="msm-note">${tt('Inicia sesión en OneDrive (Ajustes) para traer tus equipos.', 'Sign in to OneDrive (Settings) to bring your teams.')}</p>`;
     const T = Teams.list();
-    if (!T.at && !UI.tloading) { UI.tloading = true; Teams.refresh().catch(e => UI.toast(String(e.message || e), true)).finally(() => { UI.tloading = false; UI.paint(); }); }
-    return `<div class="msm-row"><button class="msm-btn primary" data-a="tall">${tt('Todos a Showdown', 'All to Showdown')}</button><button class="msm-btn" data-a="treload">${UI.tloading ? '…' : '↻'}</button></div>
-      <p class="msm-note">${tt('Van a la carpeta «Macar Showdown» del Teambuilder; tus otros equipos no se tocan.', 'They go to the «Macar Showdown» folder of the Teambuilder; your other teams are not touched.')}</p>
+    return `<div class="msm-row"><button class="msm-btn ${T.L.length ? '' : 'primary'}" data-a="tload">📂 ${tt('Cargar equipos.json', 'Load equipos.json')}</button>${T.L.length ? `<button class="msm-btn primary" data-a="tall">${tt('Todos a Showdown', 'All to Showdown')}</button>` : ''}</div>
+      <p class="msm-note">${tt('Está en OneDrive › Macar Showdown. Vuelve a cargarlo cuando cambies equipos en el PC.', 'It is in OneDrive › Macar Showdown. Load it again when you change teams on the PC.')}${T.at ? ` ${tt('Cargado el', 'Loaded on')} ${new Date(T.at).toLocaleDateString()}.` : ''}</p>
       <div class="msm-teams">${T.L.map(t => `<div class="msm-team"><button class="msm-tname" data-topen="${esc(t.id)}"><b>${esc(t.name)}</b>${monsHTML(speciesOf(t.text))}</button>
-        ${UI.openTeam === t.id ? `<div class="msm-tbody"><pre>${esc(t.text)}</pre>${t.notes ? `<p class="msm-note">${esc(t.notes)}</p>` : ''}<button class="msm-btn primary" data-tsd="${esc(t.id)}">${tt('A Showdown', 'To Showdown')}</button></div>` : ''}</div>`).join('') || `<p class="msm-note">${UI.tloading ? tt('Cargando…', 'Loading…') : tt('No hay equipos tuyos en OneDrive.', 'No teams of yours in OneDrive.')}</p>`}</div>`;
+        ${UI.openTeam === t.id ? `<div class="msm-tbody"><pre>${esc(t.text)}</pre>${t.notes ? `<p class="msm-note">${esc(t.notes)}</p>` : ''}<button class="msm-btn primary" data-tsd="${esc(t.id)}">${tt('A Showdown', 'To Showdown')}</button></div>` : ''}</div>`).join('')}</div>`;
   },
   setHTML(pend) {
-    const linked = OD.linked(), need = LS.get('needLogin', false);
-    return `<p class="msm-h">OneDrive</p>
-      <p class="msm-note ${need || OD.err ? 'bad' : ''}">${OD.err ? esc(OD.err) : need ? tt('Vuelve a iniciar sesión.', 'Sign in again.') : linked ? tt('Conectado.', 'Connected.') : tt('Sin conectar.', 'Not connected.')}</p>
-      <div class="msm-row">${linked && !need ? `<button class="msm-btn" data-a="logout">${tt('Cerrar sesión', 'Sign out')}</button>` : `<button class="msm-btn primary" data-a="login">${tt('Iniciar sesión', 'Sign in')}</button>`}</div>
-      <label class="msm-f">Client ID<input id="msmCid" value="${esc(CFG.clientId)}" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off" autocapitalize="off"></label>
-      <label class="msm-f">${tt('Carpeta en OneDrive', 'OneDrive folder')}<input id="msmFolder" value="${esc(CFG.folder)}"></label>
-      <p class="msm-h">${tt('Partidas', 'Battles')}</p>
-      <p class="msm-note">${pend ? tt(`${pend} por subir.`, `${pend} waiting to upload.`) : tt('Todo subido.', 'All uploaded.')}${Q.err ? ` <span class="bad">${esc(Q.err)}</span>` : ''}</p>
-      <div class="msm-row"><button class="msm-btn" data-a="sync">${tt('Subir ahora', 'Upload now')}</button></div>
+    return `<p class="msm-h">${tt('Partidas', 'Battles')}</p>
+      <p class="msm-note">${pend ? tt(`${pend} por mandar al PC (en Partidas).`, `${pend} to send to the PC (in Battles).`) : tt('Todo mandado al PC.', 'All sent to the PC.')}</p>
       <label class="msm-check"><input type="checkbox" id="msmCap" ${CFG.capture ? 'checked' : ''}> ${tt('Guardar mis combates al terminar', 'Save my battles when they end')}</label>
       <label class="msm-check"><input type="checkbox" id="msmBarOn" ${CFG.bar ? 'checked' : ''}> ${tt('Barra de marcas en el combate', 'Marks bar in battle')}</label>
       <label class="msm-f">${tt('Otros nombres tuyos de Showdown (comas)', 'Your other Showdown names (commas)')}<input id="msmNames" value="${esc(CFG.names || '')}" autocapitalize="off"></label>
       <p class="msm-h">${tt('Idioma', 'Language')}</p>
       <div class="msm-seg"><button data-lang="en" class="${CFG.lang === 'en' ? 'on' : ''}">English</button><button data-lang="es" class="${CFG.lang === 'es' ? 'on' : ''}">Español</button></div>
+      <p class="msm-note">${tt('Safari borra los datos de una web tras 7 días sin abrirla: manda tus partidas al PC antes.', 'Safari deletes a site\'s data after 7 days without opening it: send your battles to the PC first.')}</p>
       <p class="msm-note">Macar Showdown ${VERSION}</p>`;
   },
   click(e) {
@@ -906,13 +825,10 @@ const UI = {
       UI.open = true; UI.tab = 'battle'; UI.paint();
       const ta = $q('#msmLive'); if (ta) { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; }
     }
-    else if (a === 'greload') { Games.dirty = true; Games.refresh(); }
-    else if (a === 'gmore') Games.refresh(true);
-    else if (a === 'treload') { UI.tloading = true; UI.paint(); Teams.refresh().then(() => UI.toast(tt('Equipos al día', 'Teams up to date'))).catch(er => UI.toast(String(er.message || er), true)).finally(() => { UI.tloading = false; UI.paint(); }); }
+    else if (a === 'gsend') Games.send();
+    else if (a === 'gopen') Games.open();
+    else if (a === 'tload') Files.pick(false).then(async L => { if (!L.length) return; try { const n = Teams.fromData(await Files.json(L[0])).length; UI.toast(tt(`${n} equipos cargados`, `${n} teams loaded`)); } catch (er) { UI.toast(String(er.message || er), true); } UI.paint(); });
     else if (a === 'tall') { let n = 0; for (const t of Teams.list().L.slice().reverse()) { try { Teams.toShowdown(t); n++; } catch (er) { UI.toast(er.message, true); return; } } UI.toast(tt(`${n} equipos en el Teambuilder`, `${n} teams in the Teambuilder`)); }
-    else if (a === 'login') OD.login(false);
-    else if (a === 'logout') { OD.logout(); UI.paint(); }
-    else if (a === 'sync') { Q.run(); UI.toast(tt('Subiendo…', 'Uploading…')); }
   },
   input(e) {
     const t = e.target, id = t && t.id;
@@ -920,8 +836,6 @@ const UI = {
     e.stopPropagation();
     if (id === 'msmLive') { const b = curBattle(); if (b) Live.set(b.mid, t.value); }
     else if (id === 'msmQ') { UI.f.q = t.value; clearTimeout(UI.qt); UI.qt = setTimeout(() => { UI.paint(); const q = $q('#msmQ'); if (q) { q.focus(); q.selectionStart = q.selectionEnd = q.value.length; } }, 350); }
-    else if (id === 'msmCid' && e.type === 'change') { CFG.clientId = t.value.trim(); saveCfg(); }
-    else if (id === 'msmFolder' && e.type === 'change') { CFG.folder = t.value.trim() || 'Macar Showdown'; saveCfg(); LS.del('games'); LS.del('teams'); Games.dirty = true; }
     else if (id === 'msmNames' && e.type === 'change') { CFG.names = t.value; saveCfg(); }
     else if (id === 'msmCap') { CFG.capture = t.checked; saveCfg(); }
     else if (id === 'msmBarOn') { CFG.bar = t.checked; saveCfg(); }
@@ -935,27 +849,17 @@ const UI = {
 
 /* ---------------- Arranque ---------------- */
 async function start() {
-  await OD.back();
-  const go = () => {
+  const go = async () => {
     UI.mount();
+    await DB.load();
+    UI.paint();
     setInterval(() => { Cap.tick(); UI.bar(); const t2 = $q('#msmVT2'); if (t2 && V.B) t2.textContent = Math.max(0, V.B.turn); }, 1000);
-    setInterval(() => Q.run(), 60000);
-    window.addEventListener('online', () => Q.soon(500));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { Cap.tick(); Q.soon(500); } });
-    Q.soon(3000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) Cap.tick(); });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  // Sesión de OneDrive caducada (pasa cada día): se renueva sola con una ida y vuelta a Microsoft, como mucho una vez cada hora y nunca en mitad de un combate.
-  setTimeout(async () => {
-    if (!CFG.clientId || !LS.get('tok', null)) return;
-    try { await OD.token(); } catch (e) {
-      if (e.code === 'login' && Date.now() - LS.get('lastSilent', 0) > 3600000 && !curBattle() && !$q('#msmViewer') && navigator.onLine) OD.login(true);
-      else UI.paint();
-    }
-  }, 4000);
 }
 // Solo en las pruebas (dev/try.js): acceso a las piezas.
-if (window.__msmDev) window.__msm = { V, Q, UI, Live, Cap, Games, Teams, OD, LS, CFG, buildMatch, matchFile };
+if (window.__msmDev) window.__msm = { V, DB, UI, Live, Cap, Games, Teams, Files, LS, CFG, buildMatch, matchFile };
 start();
 
 })();

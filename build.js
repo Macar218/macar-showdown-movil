@@ -8,7 +8,7 @@ const meta = `// ==UserScript==
 // @name         Macar Showdown (móvil)
 // @namespace    https://github.com/Macar218
 // @version      ${pkg.version}
-// @description  Juega en Showdown con tus equipos, apuntes por turno, partidas guardadas en OneDrive y visor para analizarlas.
+// @description  Juega en Showdown con tus equipos, apuntes por turno, partidas que mandas a OneDrive desde Archivos y visor para analizarlas.
 // @match        https://play.pokemonshowdown.com/*
 // @run-at       document-start
 // @inject-into  page
