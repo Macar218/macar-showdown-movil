@@ -151,3 +151,25 @@ body.msm-on .ps-room{bottom:calc(50px + env(safe-area-inset-bottom))!important}
 .msm-rv .msm-moves{gap:2px}
 .msm-rv .msm-moves span{padding:2px 6px;font-size:12.5px}
 .msm-rvh .msm-btn{min-height:30px;padding:2px 9px}
+/* Tu matchup (Rival) */
+.msm-mu{border:1px solid var(--good);border-radius:10px;background:var(--good-soft);padding:5px 9px 7px;margin:6px 0}
+.msm-muh{display:flex;align-items:baseline;gap:6px}
+.msm-muh span{color:var(--good);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.msm-muh b{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msm-muh small,.msm-muarch{color:var(--muted);font-size:12px}
+.msm-plan{display:flex;align-items:center;gap:4px;margin:3px 0}
+.msm-plan b{width:52px;font-size:12px}
+.msm-plan span{display:flex;gap:2px;background:var(--surface);border-radius:8px;padding:1px 3px}
+.msm-plan i{color:var(--muted);font-style:normal}
+.msm-mutxt{margin:4px 0 0;font-size:13px;white-space:pre-wrap}
+.msm-mutxt b{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.msm-dk small.mu{color:var(--good);font-weight:800}
+.msm-dk.on small.mu{color:var(--accent-ink)}
+/* Rival: a quién supera */
+.msm-rvsp{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px}
+.msm-rvsp>span{display:flex;align-items:center;gap:1px}
+.msm-rvsp>span>b{font-size:11px;margin-right:3px}
+.msm-rvsp .up>b{color:var(--good)}.msm-rvsp .dn>b{color:var(--bad)}.msm-rvsp .eq>b{color:var(--warn)}
+.msm-rvsp>span>span{display:flex;flex-direction:column;align-items:center;line-height:1}
+.msm-rvsp .msm-spr{width:26px;height:26px}
+.msm-rvsp small{font-size:9px;color:var(--muted)}

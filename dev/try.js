@@ -16,6 +16,7 @@ const TEAM = 'Charizard @ Charizardite Y\nAbility: Blaze\nLevel: 50\nEVs: 2 HP /
 const FILES = {
   'equipos.json': [{ id: 't1', name: 'Zard Sun', side: 'me', reg: 'gen9championsvgc2026regmd', notes: 'Lead Zard + Incin. TR atrás.', text: TEAM, spd: { garchomp: { note: '', list: [{ foe: 'Sneasler', inv: 'cus', cond: 'n', v: 162, lbl: 'Adamant' }, { foe: 'Charizard-Mega-Y', inv: 'max', cond: 'n' }, { foe: 'Kingambit', inv: 'max', cond: 'tr' }] } } }, { id: 't2', name: 'Rival', side: 'foe', text: 'Pikachu' }],
   'pc.json': [{ id: 's1', side: 'me', box: 'Zard Sun', abox: 'Zard Sun', auto: 't1|incineroar', reg: 'gen9championsvgc2026regmd', text: 'Incineroar @ Sitrus Berry', calcs: [{ t: '32 Atk Garchomp Earthquake vs. 32 HP / 20 Def Incineroar: 70-84 (34.6 - 41.5%) -- guaranteed 3HKO', k: 'def' }, { t: '0 Atk Incineroar Flare Blitz vs. 2 HP / 0 Def Mimikyu: 50-60 (30 - 36%)', k: 'off', n: 'Mimi' }] }],
+  'matchups.json': { t1: { paste: '', code: '', rows: [{ id: 'mu1', name: 'Garchomp Gambit', arch: 'Goodstuffs', mons: ['Garchomp', 'Mimikyu', 'Sneasler', 'Rillaboom', 'Amoonguss', 'Hatterene'], a: ['Charizard', 'Incineroar', 'Garchomp', 'Kingambit'], b: ['Sylveon', 'Farigiraf', 'Charizard', 'Incineroar'], notes: 'Ojo al Trick Room de Mimikyu. Fake Out al Sneasler.', bn: 'Si traen Amoonguss delante, Plan B.' }] } },
   'ajustes.json': { showdownName: 'Macar Test', teamId: 't1', reg: { id: 'gen9championsvgc2026regmd' } }
 };
 const errors = [];
@@ -67,6 +68,9 @@ app.whenReady().then(async () => {
   await shot('6-calc-campo');
   await step('rival', `(async () => { document.querySelector('#msmDock [data-tab="rival"]').click(); await new Promise(r => setTimeout(r, 300)); return { n: document.querySelectorAll('.msm-rv').length, hoja: document.querySelector('.msm-thead small').textContent, uno: document.querySelector('.msm-rv').innerText.replace(/\\s+/g, ' '), vistos: document.querySelectorAll('.msm-moves span.seen').length }; })()`);
   await shot('6b-rival');
+  await step('matchup', `(() => ({ mu: document.querySelector('.msm-mu') && document.querySelector('.msm-mu').innerText.replace(/\\s+/g, ' '), boton: document.querySelector('#msmDock [data-tab="rival"]').innerText }))()`);
+  await step('bajar', `(() => { document.querySelectorAll('.msm-rv')[1].scrollIntoView(); return true; })()`);
+  await shot('6b2-rival-vel');
   await step('rival copiar', `(async () => { let got = ''; navigator.clipboard.writeText = async t => { got = t; }; document.querySelector('[data-a="rcopy"]').click(); await new Promise(r => setTimeout(r, 200)); return got.split(String.fromCharCode(10)).slice(0, 7); })()`);
   await step('rival a calc', `(async () => { document.querySelectorAll('[data-rcalc]')[4].click(); await new Promise(r => setTimeout(r, 300)); return [...document.querySelectorAll('.msm-mon b')].map(x => x.textContent); })()`);
   await step('equipo en combate', `(async () => { document.querySelector('#msmDock [data-tab="team"]').click(); await new Promise(r => setTimeout(r, 300)); return document.querySelector('.msm-thead b').textContent; })()`);

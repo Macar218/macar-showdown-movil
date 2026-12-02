@@ -112,12 +112,19 @@ const PCD = {
   teams: () => LS.get('teams', { at: 0, L: [] }),
   pc: () => LS.get('pc', { at: 0, L: [] }),
   set: () => LS.get('pcset', { at: 0 }),
+  mu: () => LS.get('mu', { at: 0, T: {} }),
   /** Lee los archivos elegidos, sea cual sea el orden. Devuelve qué se cargó. */
   load(list) {
     const got = [];
     for (const { name, data } of list) {
       const n = String(name || '').toLowerCase();
       if (!Array.isArray(data)) {
+        // matchups.json: { idDeEquipo: { rows: [{ name, arch, mons, a, b, notes, bn }] } }
+        const vals = data && typeof data === 'object' ? Object.values(data) : [];
+        if (/matchups/.test(n) || (vals.length && vals.every(v => v && Array.isArray(v.rows)))) {
+          const T = {}; for (const k in data) T[k] = ((data[k] && data[k].rows) || []).map(r => ({ name: r.name || '', arch: r.arch || '', mons: (r.mons || []).filter(Boolean), a: r.a || [], b: r.b || [], notes: String(r.notes || '').slice(0, 2000), bn: String(r.bn || '').slice(0, 2000) }));
+          LS.set('mu', { at: Date.now(), T }); got.push('matchups'); continue;
+        }
         if (data && typeof data === 'object' && ('teamId' in data || 'showdownName' in data || /ajustes/.test(n))) { LS.set('pcset', { at: Date.now(), teamId: data.teamId || '', name: data.showdownName || '', reg: (data.reg && data.reg.id) || '' }); got.push('ajustes'); }
         continue;
       }
@@ -183,6 +190,15 @@ const Teams = {
   },
   /** Todos los del PC al Teambuilder. */
   allToShowdown() { let n = 0; for (const t of Teams.app().slice().reverse()) { try { Teams.toShowdown(t); n++; } catch (e) { return { n, err: e.message }; } } return { n }; },
+  /** Tu matchup preparado en el PC contra estos 6 (≥ 4 iguales), con el equipo que llevas. */
+  mu(bt) {
+    const foe = bt && bt.foe ? bt.foe.team.map(x => cid(String(x.species).split('-')[0])) : [];
+    if (foe.length < 4) return null;
+    const cur = Teams.current(bt), T = PCD.mu().T, rows = cur && cur.src === 'app' ? T[cur.key.slice(4)] || [] : [];
+    let best = null;
+    for (const r of rows) { const n = r.mons.filter(x => foe.includes(cid(String(x).split('-')[0]))).length; if (n >= 4 && (!best || n > best.n)) best = { r, n }; }
+    return best ? Object.assign({ team: cur }, best) : { none: true, team: cur, any: rows.length > 0 };
+  },
   /** Cálculos de Mi PC de un Pokémon de un equipo (los de su caja; si no, los de esa especie en la regulación). */
   calcs(team, mon) {
     const L = PCD.pc().L, sp = cid(mon.species), base = cid(String(mon.species).split('-')[0]);
@@ -362,7 +378,7 @@ const UI = {
     const el = $q('#msmDock'); if (!el) return;
     const b = curBattle(), pend = DB.pending().length, full = !!(b && CFG.dock);
     const t = b ? (Live.pin != null ? Live.pin : b.turn) : 0, n = b ? Live.get(b.mid).split('\n').filter(l => l.trim()).length : 0;
-    const key = `${b ? b.mid : ''}|${t}|${n}|${Live.pin != null}|${UI.open}|${UI.tab}|${pend}|${CFG.lang}|${full}`;
+    const key = `${b ? b.mid : ''}|${UI.muHit}|${t}|${n}|${Live.pin != null}|${UI.open}|${UI.tab}|${pend}|${CFG.lang}|${full}`;
     document.body.classList.toggle('msm-on', full);
     if (key === UI.dockKey) return;
     UI.dockKey = key;
@@ -371,7 +387,7 @@ const UI = {
     el.innerHTML = full
       ? `<button class="msm-dk t ${Live.pin != null ? 'pin' : ''}" data-a="tcycle" title="${esc(tt('Turno (toca para el anterior)', 'Turn (tap for the previous one)'))}">T${t}</button>
         <button class="msm-dk look" data-mark="tolook" aria-label="${esc(tt('Por analizar', 'To analyse'))}">?</button><button class="msm-dk bad" data-mark="bplay" aria-label="${esc(tt('Mal hecho', 'Bad play'))}">✗</button><button class="msm-dk good" data-mark="gplay" aria-label="${esc(tt('Buena jugada', 'Good play'))}">✓</button>
-        ${tab('notes', `✎${n ? `<small>${n}</small>` : ''}`, tt('Notas', 'Notes'), tt('Notas', 'Notes'))}${tab('calc', '±', tt('Calculadora', 'Calculator'), 'Calc')}${tab('team', '◉', tt('Tu equipo', 'Your team'), tt('Equipo', 'Team'))}${tab('rival', '◎', tt('Su equipo', 'Their team'), tt('Rival', 'Rival'))}${tab('pc', '⚙', 'PC', 'PC')}`
+        ${tab('notes', `✎${n ? `<small>${n}</small>` : ''}`, tt('Notas', 'Notes'), tt('Notas', 'Notes'))}${tab('calc', '±', tt('Calculadora', 'Calculator'), 'Calc')}${tab('team', '◉', tt('Tu equipo', 'Your team'), tt('Equipo', 'Team'))}${tab('rival', `◎${UI.muHit === b.mid ? '<small class="mu">MU</small>' : ''}`, tt('Su equipo', 'Their team'), tt('Rival', 'Rival'))}${tab('pc', '⚙', 'PC', 'PC')}`
       : `${tab('team', '◉', tt('Tu equipo', 'Your team'), tt('Equipo', 'Team'))}${tab('pc', '⚙', 'PC', 'PC')}`;
   },
   /** El panel va debajo del combate (para seguir viéndolo) y encima de la barra; en horizontal, a la derecha. */
@@ -504,20 +520,35 @@ const UI = {
   /** Su hoja de equipo, siempre a mano: lo que trae (de su hoja o lo más usado), lo que ya ha enseñado y cómo va cada uno. */
   rivalHTML(bt) {
     if (!bt || !bt.foe || !bt.foe.team.length) return `<p class="msm-note">${tt('Su equipo sale aquí al empezar el combate: su hoja de equipo si la enseña y, si no, lo más usado de la Macar Dex.', 'Their team shows up here when the battle starts: their team sheet if it is open and, if not, the most used sets from the Macar Dex.')}</p>`;
-    const S = calcSides(bt, Teams.current(bt)), sheet = (bt.foe.sheet || []).length > 0;
-    let out = `<div class="msm-thead"><b>${esc(bt.foe.name || tt('Rival', 'Foe'))}</b><small>${sheet ? tt('Hoja de equipo', 'Team sheet') : tt('Sin hoja: lo más usado', 'No sheet: most used')}</small><button class="msm-btn" data-a="rcopy">${tt('Copiar texto', 'Copy text')}</button></div>`;
+    const team = Teams.current(bt), S = calcSides(bt, team), sheet = (bt.foe.sheet || []).length > 0;
+    // Tus 6 tal como los llevas (con Scarf, sin subidas ni campo), para ver a quién supera cada uno de los suyos.
+    const mine = (team ? parseSets(team.text) : []).map(x => ({ m: x, v: speed(Object.assign({}, x, { boosts: {}, status: '' }), null, 'me') }));
+    let out = UI.muHTML(bt) + `<div class="msm-thead"><b>${esc(bt.foe.name || tt('Rival', 'Foe'))}</b><small>${sheet ? tt('Hoja de equipo', 'Team sheet') : tt('Sin hoja: lo más usado', 'No sheet: most used')}</small><button class="msm-btn" data-a="rcopy">${tt('Copiar texto', 'Copy text')}</button></div>`;
     out += S.foe.map((m, i) => {
-      const raw = bt.foe.team[i] || {}, u = raw.used || { moves: [], item: '' }, seen = new Set(u.moves.map(cid)), v = speed(m, null, 'foe');
+      const raw = bt.foe.team[i] || {}, u = raw.used || { moves: [], item: '' }, seen = new Set(u.moves.map(cid)), v = speed(Object.assign({}, m, { boosts: {}, status: '' }), null, 'foe');
+      const grp = (L, cls, ic) => (L.length ? `<span class="${cls}"><b>${ic}</b>${L.map(x => `<span title="${esc(x.m.species)} ${x.v}">${sprite(x.m.species)}<small>${x.v}</small></span>`).join('')}</span>` : '');
+      const spd = mine.length ? `<div class="msm-rvsp">${grp(mine.filter(x => v > x.v), 'up', tt('Supera', 'Outspeeds'))}${grp(mine.filter(x => v === x.v), 'eq', tt('Empata', 'Ties'))}${grp(mine.filter(x => v < x.v), 'dn', tt('Más lento', 'Slower'))}</div>` : '';
       const fast = Object.assign({}, m, { sp: m.sp.slice(0, 5).concat([32]), nature: /Timid|Jolly|Hasty|Naive/.test(m.nature) ? m.nature : 'Timid', boosts: {}, status: '' }), vmax = speed(fast, null, 'foe');
       const slow = Object.assign({}, m, { sp: m.sp.slice(0, 5).concat([0]), nature: /Brave|Quiet|Relaxed|Sassy/.test(m.nature) ? m.nature : 'Brave', boosts: {}, status: '' }), vmin = speed(slow, null, 'foe');
       const itemSeen = u.item && cid(u.item) === cid(m.item);
       return `<div class="msm-rv ${m.fainted ? 'ko' : ''} ${m.active ? 'act' : ''}">
         <div class="msm-rvh">${sprite(m.species)}<span><b>${esc(m.species)}</b><small><i class="${itemSeen ? 'seen' : ''}">${esc(m.item || '—')}</i> · ${esc(m.ability || '—')}</small></span><span class="msm-rvst"><em>${m.fainted ? 'KO' : pct(m.hp)}${m.status ? ` ${esc(m.status)}` : ''}</em><small>Spe ${v}</small></span><button class="msm-btn" data-rcalc="${cid(m.species)}" aria-label="${esc(tt('Calcular', 'Calc'))}">±</button></div>
         <div class="msm-moves">${m.moves.filter(Boolean).map(x => `<span class="${seen.has(cid(x)) ? 'seen' : ''}">${esc(x)}</span>`).join('')}</div>
-        <small class="msm-rvs">${esc(m.nature || '—')}${m.guess ? ` <i>(${tt('lo más usado', 'most used')})</i>` : ''} · ${esc(spText(m) || '—')} · Spe ${vmin}–${vmax}</small></div>`;
+        <small class="msm-rvs">${esc(m.nature || '—')}${m.guess ? ` <i>(${tt('lo más usado', 'most used')})</i>` : ''} · ${esc(spText(m) || '—')} · Spe ${vmin}–${vmax}</small>${spd}</div>`;
     }).join('');
-    out += `<p class="msm-note">${tt('Subrayado: lo que ya ha usado en el combate. El reparto (SP) es el más usado con su naturaleza; Spe con ese reparto y, al lado, de la mínima a la máxima posible.', 'Underlined: what they have already used in the battle. The spread (SP) is the most used with that nature; Spe with that spread and, next to it, from the slowest to the fastest possible.')}</p>`;
+    out += `<p class="msm-note">${tt('Subrayado: lo que ya ha usado en el combate. El reparto (SP) es el más usado con su naturaleza; Spe con ese reparto y, al lado, de la mínima a la máxima posible. Supera / Más lento: contra tus 6 con su objeto (Scarf), sin subidas, Tailwind ni Trick Room.', 'Underlined: what they have already used in the battle. The spread (SP) is the most used with that nature; Spe with that spread and, next to it, from the slowest to the fastest possible. Outspeeds / Slower: against your 6 with their item (Scarf), without boosts, Tailwind or Trick Room.')}</p>`;
     return out;
+  },
+  /** Tu matchup del PC: Plan A / Plan B (2 leads + 2 atrás), a tener en cuenta y cómo usar el Plan B. */
+  muHTML(bt) {
+    const h = Teams.mu(bt);
+    if (!h) return '';
+    if (h.none) return h.team && h.team.src === 'app' ? `<p class="msm-note">${h.any ? tt('Sin matchup preparado contra estos 6.', 'No matchup prepared against these 6.') : PCD.mu().at ? tt('Sin matchups para este equipo.', 'No matchups for this team.') : tt('Tus matchups: en ⚙ → «Cargar del PC» añade matchups.json.', 'Your matchups: in ⚙ → «Load from PC» add matchups.json.')}</p>` : '';
+    const r = h.r;
+    const plan = (l, t) => (l || []).some(Boolean) ? `<div class="msm-plan"><b>${t}</b><span>${l.slice(0, 2).filter(Boolean).map(n => sprite(n)).join('')}</span><i>+</i><span>${l.slice(2, 4).filter(Boolean).map(n => sprite(n)).join('')}</span></div>` : '';
+    const txt = (t, v) => (String(v || '').trim() ? `<p class="msm-mutxt"><b>${t}</b> ${esc(String(v).trim())}</p>` : '');
+    const body = plan(r.a, 'Plan A') + plan(r.b, 'Plan B') + txt(tt('A tener en cuenta', 'Keep in mind'), r.notes) + txt(tt('Cómo usar el Plan B', 'How to use Plan B'), r.bn);
+    return `<div class="msm-mu"><div class="msm-muh"><span>${tt('Tu matchup', 'Your matchup')}</span><b>${esc(r.name || tt('Sin nombre', 'No name'))}</b><small>${h.n}/6</small></div>${r.arch ? `<small class="msm-muarch">${esc(r.arch)}</small>` : ''}${body || `<p class="msm-note">${tt('Guardado sin plan: complétalo en Matchups del PC.', 'Saved without a plan: fill it in Matchups on the PC.')}</p>`}</div>`;
   },
   /** Su equipo en texto de Showdown, al portapapeles (para pegarlo en el Teambuilder o en tus notas). */
   async rcopy() {
@@ -534,8 +565,8 @@ const UI = {
     const when = x => (x.at ? new Date(x.at).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : tt('nunca', 'never'));
     return `<p class="msm-h">${tt('Traer del PC', 'From the PC')}</p>
       <button class="msm-btn primary wide" data-a="load">📂 ${tt('Cargar del PC', 'Load from PC')}</button>
-      <p class="msm-note">${tt('En OneDrive › Macar Showdown elige equipos.json, pc.json y ajustes.json (los tres a la vez). Tus equipos van solos al Teambuilder, en la carpeta «Macar Showdown».', 'In OneDrive › Macar Showdown pick equipos.json, pc.json and ajustes.json (all three at once). Your teams go to the Teambuilder on their own, in the «Macar Showdown» folder.')}</p>
-      <div class="msm-kv"><span>${tt('Equipos', 'Teams')}</span><b>${T.L.length} · ${when(T)}</b><span>${tt('Cálculos', 'Calcs')}</span><b>${P.L.reduce((a, x) => a + x.calcs.length, 0)} · ${when(P)}</b><span>${tt('Ajustes', 'Settings')}</span><b>${when(S)}</b></div>
+      <p class="msm-note">${tt('En OneDrive › Macar Showdown elige equipos.json, pc.json, ajustes.json y matchups.json (todos a la vez). Tus equipos van solos al Teambuilder, en la carpeta «Macar Showdown».', 'In OneDrive › Macar Showdown pick equipos.json, pc.json, ajustes.json and matchups.json (all at once). Your teams go to the Teambuilder on their own, in the «Macar Showdown» folder.')}</p>
+      <div class="msm-kv"><span>${tt('Equipos', 'Teams')}</span><b>${T.L.length} · ${when(T)}</b><span>${tt('Cálculos', 'Calcs')}</span><b>${P.L.reduce((a, x) => a + x.calcs.length, 0)} · ${when(P)}</b><span>${tt('Ajustes', 'Settings')}</span><b>${when(S)}</b><span>Matchups</span><b>${Object.values(PCD.mu().T).reduce((a, x) => a + x.length, 0)} · ${when(PCD.mu())}</b></div>
       <p class="msm-h">${tt('Mandar al PC', 'To the PC')}</p>
       <button class="msm-btn ${pend ? 'primary' : ''} wide" data-a="send" ${pend ? '' : 'disabled'}>⇪ ${pend ? tt(`Mandar ${pend} partida${pend > 1 ? 's' : ''} al PC`, `Send ${pend} battle${pend > 1 ? 's' : ''} to the PC`) : tt('Todo mandado', 'All sent')}</button>
       ${pend ? `<button class="msm-btn wide" data-a="sentok">✓ ${tt('Ya están en el PC: darlas por mandadas', 'Already on the PC: mark them as sent')}</button>` : ''}
@@ -577,7 +608,7 @@ const UI = {
     for (const f of L) { try { data.push({ name: f.name, data: await Files.json(f) }); } catch (er) { /* no es JSON */ } }
     const got = PCD.load(data);
     if (!got.length) { UI.toast(tt('No eran archivos de Macar Showdown', 'Those were not Macar Showdown files'), true); return; }
-    const lbl = { equipos: tt('equipos', 'teams'), pc: tt('cálculos', 'calcs'), ajustes: tt('ajustes', 'settings') };
+    const lbl = { equipos: tt('equipos', 'teams'), pc: tt('cálculos', 'calcs'), ajustes: tt('ajustes', 'settings'), matchups: 'matchups' };
     let msg = `${tt('Cargado', 'Loaded')}: ${got.map(x => lbl[x]).join(', ')}`;
     if (got.includes('equipos')) { const r = Teams.allToShowdown(); msg += r.err ? ` · ${r.err}` : ` · ${tt(`${r.n} en el Teambuilder`, `${r.n} in the Teambuilder`)}`; }
     UI.toast(`✓ ${msg}`, false);
@@ -622,6 +653,8 @@ function start() {
       const b = curBattle();
       const k = b ? `${b.mid}|${b.battle.stepQueue.length}|${b.room.request ? b.room.request.rqid : ''}` : '';
       const ae = document.activeElement, typing = !!(ae && ae.closest && ae.closest('#msmSheet') && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
+      // Vista previa con un matchup preparado: aviso una vez por combate y el botón Rival marcado (abrir el panel taparía la elección de tus 4).
+      if (b) { const h = Teams.mu(readBattle(b)); UI.muHit = h && h.r ? b.mid : ''; if (UI.muHit && UI.muSeen !== b.mid) { UI.muSeen = b.mid; if (b.turn === 0) UI.toast(tt(`Tienes matchup: ${h.r.name || 'sin nombre'} · ◎ Rival`, `You have a matchup: ${h.r.name || 'no name'} · ◎ Rival`)); } } else UI.muHit = '';
       if (k !== last && !typing) { last = k; if (UI.open && UI.tab !== 'pc') UI.paint(); else UI.dock(); }
       else UI.dock();
     }, 1000);
