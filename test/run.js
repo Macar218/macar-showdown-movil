@@ -145,4 +145,12 @@ t('velocidades del PC y campo del combate', () => {
   assert.strictEqual(f.weather, 'Rain'); assert.ok(f.tr); assert.strictEqual(f.terrain, 'Electric'); assert.ok(f.me.tw); assert.ok(f.foe.ref);
 });
 
+t('su set en texto de Showdown', () => {
+  const [zard] = K.parseSets(TEAM);
+  const s = K.setText(zard).split('\n');
+  assert.deepStrictEqual(s.slice(0, 5), ['Charizard @ Charizardite Y', 'Ability: Blaze', 'Level: 50', 'EVs: 2 HP / 32 SpA / 32 Spe', 'Timid Nature']);
+  assert.strictEqual(s.length, 9);
+  assert.strictEqual(K.parseSets(K.setText(zard))[0].sp.join(), zard.sp.join()); // se puede volver a leer
+});
+
 console.log(`${n} pruebas`);

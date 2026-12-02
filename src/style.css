@@ -5,10 +5,10 @@
 body.msm-on .battle-controls{padding-bottom:58px!important}
 body.msm-on .ps-room{bottom:calc(50px + env(safe-area-inset-bottom))!important}
 /* Barra de abajo */
-#msmDock{position:fixed;z-index:10003;display:flex;align-items:center;gap:4px}
-#msmDock.full{left:0;right:0;bottom:0;height:calc(50px + env(safe-area-inset-bottom));padding:4px 6px calc(4px + env(safe-area-inset-bottom));background:var(--shell);border-top:1px solid var(--line)}
+#msmDock{position:fixed;z-index:10003;display:flex;align-items:center;gap:3px}
+#msmDock.full{left:0;right:0;bottom:0;height:calc(50px + env(safe-area-inset-bottom));padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--shell);border-top:1px solid var(--line)}
 #msmDock.mini{right:8px;bottom:calc(10px + env(safe-area-inset-bottom));padding:4px;background:var(--shell);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.4)}
-.msm-dk{position:relative;flex:1;min-width:38px;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:700;font-size:18px;padding:0}
+.msm-dk{position:relative;flex:1;min-width:36px;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:700;font-size:18px;padding:0}
 #msmDock.mini .msm-dk{flex:none;width:44px}
 .msm-dk.t{flex:1.2;font-size:14px;color:var(--accent)}
 .msm-dk.t.pin{color:var(--warn);border-color:var(--warn)}
@@ -131,3 +131,44 @@ body.msm-on .ps-room{bottom:calc(50px + env(safe-area-inset-bottom))!important}
 .msm-dk.on em{color:var(--accent-ink)}
 #msmSheet.mini{bottom:0!important}
 #msmSheet.mini .msm-sbody{padding-bottom:70px}
+/* Rival: su hoja de equipo */
+.msm-rv{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:4px 0;padding:3px 8px 5px}
+.msm-rv.act{border-color:var(--muted)}
+.msm-rv.ko{opacity:.45}
+.msm-rvh{display:flex;align-items:center;gap:6px}
+.msm-rvh>span:first-of-type{flex:1;min-width:0;display:flex;flex-direction:column}
+.msm-rvh small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msm-rvh small i{font-style:normal}
+.msm-rvst{display:flex;flex-direction:column;align-items:flex-end}
+.msm-rvst em{font-style:normal;font-weight:700;font-size:13px}
+.msm-rvh .msm-btn{min-height:34px;padding:4px 10px}
+.msm-rv .msm-moves{margin:3px 0}
+.msm-rv .msm-moves span{padding:3px 7px}
+.msm-moves span.seen,.msm-rvh i.seen{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;color:var(--ink)}
+.msm-rvs{color:var(--muted);font-size:12px;display:block}
+.msm-rvs i{font-style:normal;color:var(--warn)}
+/* Calculadora libre */
+.msm-ftgt{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.msm-ftgt .msm-seg{flex:1;margin:4px 0}
+.msm-ftgt .msm-btn{min-height:34px;padding:4px 12px}
+.msm-ed{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:4px 0}
+.msm-ed summary{display:flex;align-items:center;gap:8px;padding:3px 8px;list-style:none;cursor:pointer}
+.msm-ed summary::-webkit-details-marker{display:none}
+.msm-ed summary span{flex:1;min-width:0;display:flex;flex-direction:column}
+.msm-ed summary small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msm-ed summary em{font-style:normal;color:var(--accent);font-size:12px}
+.msm-ed[open] summary em{color:var(--muted)}
+.msm-edb{padding:2px 8px 8px}
+.msm-edb label{display:block;color:var(--muted);font-size:12px;margin:4px 0}
+.msm-edb label input,.msm-edb label select{margin-top:2px;padding:6px 7px}
+.msm-g2{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+.msm-sp{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:end;margin:6px 0}
+.msm-sp .msm-lbl{grid-column:1/-1}
+.msm-sp .msm-lbl b{color:var(--ink)}
+.msm-sp label{margin:0;text-align:center}
+.msm-sp label i{font-style:normal;color:var(--ink)}
+.msm-sp input,.msm-sp select{padding:6px 2px;text-align:center}
+.msm-rv .msm-spr{width:32px;height:32px}
+.msm-rv .msm-moves{gap:2px}
+.msm-rv .msm-moves span{padding:2px 6px;font-size:12.5px}
+.msm-rvh .msm-btn{min-height:30px;padding:2px 9px}

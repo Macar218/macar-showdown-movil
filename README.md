@@ -2,9 +2,10 @@
 
 Script para **jugar** en Pokémon Showdown desde el iPhone (Safari, con la app gratuita **Userscripts**) con tus equipos de la app del PC. Nada de análisis aquí: eso va en el PC.
 
-- **Barra de abajo en el combate**: turno, `?` Por analizar · `✗` Mal hecho · `✓` Buena jugada (un toque = una marca en el turno de ahora; el turno se toca para ir a uno anterior), Notas, Calc, Equipo y PC.
-- **Calc**: el mismo motor que la calculadora del PC (`@smogon/calc` 0.12.0, Champions, nivel 50, Sitrus Berry incluida). Tus 6 con sus puntos exactos y los 6 del rival con su hoja de equipo o lo más usado de la Macar Dex (cambias objeto y reparto con un toque). Lee del combate PS, subidas, estado, clima, campo, Trick Room, Tailwind y pantallas. Debajo, tus cálculos de Mi PC contra ese rival.
+- **Barra de abajo en el combate**: turno, `?` Por analizar · `✗` Mal hecho · `✓` Buena jugada (un toque = una marca en el turno de ahora; el turno se toca para ir a uno anterior), Notas, Calc, Equipo, Rival y PC.
+- **Calc**: el mismo motor que la calculadora del PC (`@smogon/calc` 0.12.0, Champions, nivel 50, Sitrus Berry incluida). Tus 6 con sus puntos exactos y los 6 del rival con su hoja de equipo o lo más usado de la Macar Dex (cambias objeto y reparto con un toque). Lee del combate PS, subidas, estado, clima, campo, Trick Room, Tailwind y pantallas. Debajo, tus cálculos de Mi PC contra ese rival. Con «Libre», la calculadora de siempre: eliges los dos Pokémon (o los cargas de tu equipo o del rival con un toque) y cambias objeto, habilidad, naturaleza, SP, subidas, PS, estado y movimientos.
 - **Equipo**: el equipo con el que juegas (el principal o el que llevas en el combate): notas, cada Pokémon con stats a nivel 50, movimientos, velocidades y cálculos de Mi PC. Si creas un equipo en el Teambuilder de Showdown, lo puedes poner de principal.
+- **Rival**: su hoja de equipo siempre a mano: objeto, habilidad, movimientos (subrayado lo que ya ha usado), naturaleza, reparto más usado, velocidad y cómo va cada uno. Sin hoja, lo más usado de la Macar Dex. «Copiar texto» lo copia en formato de Showdown; `±` lo lleva a la calculadora.
 - **PC**: «Cargar del PC» (equipos.json, pc.json y ajustes.json de OneDrive › Macar Showdown, los tres a la vez; tus equipos van solos al Teambuilder) y «Mandar al PC» (tus partidas con sus notas, a OneDrive › Macar Showdown › partidas).
 - Showdown va siempre en silencio.
 

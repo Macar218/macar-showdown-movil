@@ -214,4 +214,7 @@ const SPD_COND = { tw: ['Tu Tailwind', 'Your Tailwind'], ftw: ['Su Tailwind', 'T
 
 const unpackSheet =buf => String(buf || '').split(']').filter(Boolean).map(x => { const f = x.split('|'); return { species: f[1] || f[0] || '', item: f[2] || '', ability: f[3] || '', moves: (f[4] || '').split(',').filter(Boolean), nature: f[5] || '' }; }).filter(s => s.species);
 
-if (typeof module !== 'undefined') module.exports = { G, STATS, STAT_TXT, cid, parseSets, dexExtract, dexOf, foeSet, damage, speed, statsOf, spText, fieldOf, blankField, unpackSheet, dexName, speciesName, megaOf, spdCalc, SPD_COND };
+/** Set en texto de Showdown (para copiarlo o pegarlo en el Teambuilder). */
+const setText = m => [`${m.species}${m.item ? ` @ ${m.item}` : ''}`, m.ability && `Ability: ${m.ability}`, 'Level: 50', spText(m) && `EVs: ${spText(m)}`, m.nature && `${m.nature} Nature`].concat((m.moves || []).filter(Boolean).map(x => `- ${x}`)).filter(Boolean).join('\n');
+
+if (typeof module !== 'undefined') module.exports = { setText, blankMon, G, STATS, STAT_TXT, cid, parseSets, dexExtract, dexOf, foeSet, damage, speed, statsOf, spText, fieldOf, blankField, unpackSheet, dexName, speciesName, megaOf, spdCalc, SPD_COND };
