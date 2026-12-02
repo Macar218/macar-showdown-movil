@@ -8,7 +8,7 @@ const meta = `// ==UserScript==
 // @name         Macar Showdown (móvil)
 // @namespace    https://github.com/Macar218
 // @version      ${pkg.version}
-// @description  Juega en Showdown con tus equipos, apuntes por turno, partidas que mandas a OneDrive desde Archivos y visor para analizarlas.
+// @description  Juega en Showdown con tus equipos del PC: calculadora, resumen del equipo y notas por turno; tus partidas van al PC por Archivos (OneDrive).
 // @match        https://play.pokemonshowdown.com/*
 // @run-at       document-start
 // @inject-into  page
@@ -21,8 +21,13 @@ const meta = `// ==UserScript==
 
 const body = [
   `const CSS = ${JSON.stringify(rd('style.css'))};`,
+  `const calc = (function () { const window = {};
+${fs.readFileSync(path.join(__dirname, 'vendor', 'calc-data.min.js'), 'utf8')}
+${fs.readFileSync(path.join(__dirname, 'vendor', 'calc.min.js'), 'utf8')}
+return window.calc; })();`,
   rd('parser.js'),
   rd('lib.js').replace(/^if \(typeof module.*$/m, ''),
+  rd('calc.js').replace(/^if \(typeof module.*$/m, ''),
   rd('core.js').replace('__VERSION__', pkg.version)
 ].join('\n');
 

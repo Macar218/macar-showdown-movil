@@ -1,29 +1,29 @@
 # Macar Showdown (móvil)
 
-Script para jugar en Pokémon Showdown desde el iPhone (Safari, con la app gratuita **Userscripts**). Sin cuentas ni registros: los archivos van y vienen con la app **OneDrive** del iPhone, a través de **Archivos**.
+Script para **jugar** en Pokémon Showdown desde el iPhone (Safari, con la app gratuita **Userscripts**) con tus equipos de la app del PC. Nada de análisis aquí: eso va en el PC.
 
-1. **Equipos**: «Load equipos.json» → eliges `equipos.json` en Archivos › OneDrive › Macar Showdown. Tus equipos (no los de rivales) se quedan en el móvil y van al Teambuilder, en la carpeta «Macar Showdown». Vuelve a cargarlo cuando cambies equipos en el PC.
-2. **Apuntes en el combate**: barra a la derecha con el turno y 4 botones: `?` Por analizar · `✗` Mal hecho · `✓` Buena jugada · `✎` Nota. Se escriben igual que en la app del PC (`[T5] To analyse: …`).
-3. **Partidas**: cada combate tuyo se guarda en el móvil al terminar (registro completo y apuntes). Cuando acabes de jugar: Battles › «Send N to PC» → *Guardar en Archivos* → OneDrive › Macar Showdown › **partidas**. El PC las lee sin cambios.
-4. **Visor**: tus partidas del móvil y las del PC que abras con «Open from PC» (eliges los .json en la carpeta `partidas`). Repetición con el reproductor de Showdown, apuntes por turno, motivos, lo que te llevas y «Analizada». Lo que cambies queda «por mandar» y va al PC con el siguiente «Send».
+- **Barra de abajo en el combate**: turno, `?` Por analizar · `✗` Mal hecho · `✓` Buena jugada (un toque = una marca en el turno de ahora; el turno se toca para ir a uno anterior), Notas, Calc, Equipo y PC.
+- **Calc**: el mismo motor que la calculadora del PC (`@smogon/calc` 0.12.0, Champions, nivel 50, Sitrus Berry incluida). Tus 6 con sus puntos exactos y los 6 del rival con su hoja de equipo o lo más usado de la Macar Dex (cambias objeto y reparto con un toque). Lee del combate PS, subidas, estado, clima, campo, Trick Room, Tailwind y pantallas. Debajo, tus cálculos de Mi PC contra ese rival.
+- **Equipo**: el equipo con el que juegas (el principal o el que llevas en el combate): notas, cada Pokémon con stats a nivel 50, movimientos, velocidades y cálculos de Mi PC. Si creas un equipo en el Teambuilder de Showdown, lo puedes poner de principal.
+- **PC**: «Cargar del PC» (equipos.json, pc.json y ajustes.json de OneDrive › Macar Showdown, los tres a la vez; tus equipos van solos al Teambuilder) y «Mandar al PC» (tus partidas con sus notas, a OneDrive › Macar Showdown › partidas).
+- Showdown va siempre en silencio.
 
 ## Instalar (una vez)
-1. Ten instalada la app **OneDrive** en el iPhone (para que salga en Archivos).
-2. Instala **Userscripts** desde la App Store y actívala en *Ajustes → Apps → Safari → Extensiones* (permitir en `play.pokemonshowdown.com`).
+1. Ten la app **OneDrive** en el iPhone (para que salga en Archivos).
+2. Instala **Userscripts** desde la App Store y actívala en *Ajustes → Apps → Safari → Extensiones* (permitir en `play.pokemonshowdown.com`, también fuera de la navegación privada).
 3. Abre en Safari este enlace y toca el botón de Userscripts → *Install*:
    https://raw.githubusercontent.com/Macar218/macar-showdown-movil/main/dist/macar-showdown.user.js
-4. Abre https://play.pokemonshowdown.com → pestaña **M** a la derecha → Teams → «Load equipos.json».
+4. En Showdown: ⚙ PC → «Cargar del PC».
 
 ## Cosas a saber
-- La primera vez que mandes partidas, elige la carpeta `partidas`; el iPhone se acuerda de la última.
-- Si una partida ya existe en el PC, el iPhone puede preguntar si la reemplazas: di que sí (lleva lo último).
-- Si cambias la misma partida en el móvil y en el PC antes de mandarla, gana la que se guarde la última.
+- Juega con el móvil en vertical: Showdown no cabe en horizontal.
+- Cierra la app del PC mientras juegas en el móvil: si no, también captura la partida y salen dos.
 - Safari borra los datos de una web tras 7 días sin abrirla: manda tus partidas antes.
 
 ## Desarrollo
 ```
-npm test            # pruebas (y la de compatibilidad con la app del PC si está en ..\macar-showdown)
+npm test            # pruebas (motor de daño, sets, archivos y compatibilidad con la app del PC si está en ..\macar-showdown)
 npm run build       # dist/macar-showdown.user.js
-..\macar-showdown\node_modules\.bin\electron dev\try.js 390 844   # prueba en Showdown con tamaño de iPhone (capturas en dev/salida)
+..\macar-showdown\node_modules\.bin\electron dev\try.js 390 664   # prueba en Showdown con tamaño de iPhone 13 (capturas en dev/salida)
 ```
-`src/parser.js` es una copia del de la app del PC: si cambia allí, copiarlo.
+`src/parser.js` es una copia del de la app del PC y `vendor/` el motor `@smogon/calc` 0.12.0 (MIT) de la app del PC: si cambian allí, copiarlos.

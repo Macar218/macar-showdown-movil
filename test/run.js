@@ -85,4 +85,64 @@ if (fs.existsSync(desk)) t('la app del PC la lee', () => {
 });
 else console.log('(sin la app del PC al lado: se salta la prueba de compatibilidad)');
 
+// Calculadora: el mismo motor que el PC, cargado como en el script.
+const cw = {};
+const cctx = { window: cw, console };
+vm.createContext(cctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'calc-data.min.js'), 'utf8'), cctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'calc.min.js'), 'utf8'), cctx);
+const kctx = { calc: cw.calc, module: { exports: {} }, console };
+vm.createContext(kctx);
+vm.runInContext(src('calc.js'), kctx);
+const K = kctx.module.exports;
+const TEAM = 'Zard (Charizard) @ Charizardite Y\nAbility: Blaze\nLevel: 50\nEVs: 2 HP / 32 SpA / 32 Spe\nTimid Nature\n- Heat Wave\n- Solar Beam\n- Protect\n- Overheat\n\nIncineroar (M) @ Sitrus Berry\nAbility: Intimidate\nEVs: 32 HP / 20 Def / 14 SpD\nCareful Nature\n- Fake Out\n- Knock Off\n- Flare Blitz\n- Parting Shot';
+
+t('sets del equipo', () => {
+  const S = K.parseSets(TEAM);
+  assert.strictEqual(S.length, 2);
+  assert.strictEqual(S[0].species, 'Charizard'); assert.strictEqual(S[0].name, 'Zard'); assert.strictEqual(S[0].item, 'Charizardite Y');
+  assert.deepStrictEqual(Array.from(S[0].sp), [2, 0, 0, 32, 0, 32]);
+  assert.strictEqual(S[0].nature, 'Timid'); assert.strictEqual(S[0].moves.length, 4);
+  assert.strictEqual(K.megaOf(S[0]), 'Charizard-Mega-Y');
+  const st = K.statsOf(S[1]);
+  assert.strictEqual(st.hp, 95 + 75 + 32); // PS = base + 75 + SP
+});
+
+t('daño como el motor (Mega, spread y Sitrus Berry)', () => {
+  const [zard, inci] = K.parseSets(TEAM);
+  const f = K.blankField();
+  const r = K.damage(zard, inci, 'Heat Wave', f, 'me');
+  assert.ok(!r.err, r.err); assert.ok(r.spread); assert.ok(r.hi > 0 && r.lo <= r.hi);
+  const G = cw.calc.Generations.get(0);
+  const A = new cw.calc.Pokemon(G, 'Charizard-Mega-Y', { level: 50, nature: 'Timid', ability: 'Drought', item: 'Charizardite Y', evs: { hp: 2, spa: 32, spe: 32 } });
+  const D = new cw.calc.Pokemon(G, 'Incineroar', { level: 50, nature: 'Careful', ability: 'Intimidate', item: 'Sitrus Berry', evs: { hp: 32, def: 20, spd: 14 } });
+  const ref = cw.calc.calculate(G, A, D, new cw.calc.Move(G, 'Heat Wave', { isSpread: true }), new cw.calc.Field({ gameType: 'Doubles' }));
+  assert.strictEqual(r.hi, Math.max(...ref.damage)); assert.strictEqual(r.lo, Math.min(...ref.damage));
+  assert.strictEqual(K.damage(zard, inci, 'Protect', f, 'me'), null); // de estado: nada
+  const rain = Object.assign(K.blankField(), { weather: 'Rain' });
+  assert.ok(K.damage(zard, inci, 'Heat Wave', rain, 'me').hi < r.hi);
+});
+
+t('rival: lo más usado y lo que se ha visto', () => {
+  const D = { sets: { garchomp: { a: [['Rough Skin', 90]], m: [['Earthquake', 99], ['Dragon Claw', 80], ['Protect', 70], ['Rock Slide', 60], ['Swords Dance', 10]] } }, csets: { garchomp: { i: [['Choice Scarf', 40], ['Life Orb', 30]], s: [['Jolly', [0, 32, 0, 0, 2, 32], 50], ['Adamant', [2, 32, 0, 0, 0, 32], 20]] } } };
+  let g = K.foeSet('Garchomp', D);
+  assert.strictEqual(g.item, 'Choice Scarf'); assert.strictEqual(g.nature, 'Jolly'); assert.strictEqual(g.moves.length, 4); assert.ok(g.guess);
+  g = K.foeSet('Garchomp', D, { item: 'lifeorb', moves: ['Stomping Tantrum'] });
+  assert.strictEqual(g.item, 'Life Orb'); assert.strictEqual(g.moves[0], 'Stomping Tantrum'); assert.strictEqual(g.moves.length, 4);
+  g = K.foeSet('Garchomp', D, {}, { item: 1, spread: 1 });
+  assert.strictEqual(g.item, 'Life Orb'); assert.strictEqual(g.nature, 'Adamant');
+  assert.ok(K.speed(K.foeSet('Garchomp', D), null, 'foe') > K.speed(K.foeSet('Garchomp', D, {}, { item: 1 }), null, 'foe'), 'Scarf cuenta');
+  const s = 'window.ITEMS=[{"n":"a"}];\nwindow.CSETS={"x":{"i":[["B;\\"}",1]]}};';
+  assert.strictEqual(K.dexExtract(s, 'CSETS').x.i[0][0], 'B;"}');
+});
+
+t('velocidades del PC y campo del combate', () => {
+  const [, inci] = K.parseSets(TEAM);
+  const r = K.spdCalc(inci, { foe: 'Sneasler', inv: 'cus', v: 162, cond: 'n' }, null);
+  assert.strictEqual(r.b, 162); assert.strictEqual(r.res, 'under');
+  assert.strictEqual(K.spdCalc(inci, { foe: 'Sneasler', inv: 'cus', v: 162, cond: 'tr' }, null).res, 'out');
+  const f = K.fieldOf({ weather: 'RainDance', pseudo: ['Trick Room', 'Electric Terrain'], me: { cond: { tailwind: true } }, foe: { cond: { reflect: true } } });
+  assert.strictEqual(f.weather, 'Rain'); assert.ok(f.tr); assert.strictEqual(f.terrain, 'Electric'); assert.ok(f.me.tw); assert.ok(f.foe.ref);
+});
+
 console.log(`${n} pruebas`);
