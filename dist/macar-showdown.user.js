@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Macar Showdown (móvil)
 // @namespace    https://github.com/Macar218
-// @version      0.5.0
+// @version      0.5.1
 // @description  Juega en Showdown con tus equipos del PC: calculadora, resumen del equipo y notas por turno; tus partidas van al PC por Archivos (OneDrive).
 // @match        https://play.pokemonshowdown.com/*
 // @run-at       document-start
@@ -597,7 +597,7 @@ const setText = m => [`${m.species}${m.item ? ` @ ${m.item}` : ''}`, m.ability &
 
 // Macar Showdown (móvil) · lo que corre en la página de Showdown: tus equipos del PC, apuntes, calculadora,
 // resumen del equipo y partidas que mandas al PC por Archivos (app OneDrive). Solo para jugar.
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 const NS = 'msm.';
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1118,22 +1118,25 @@ const UI = {
   rivalHTML(bt) {
     if (!bt || !bt.foe || !bt.foe.team.length) return `<p class="msm-note">${tt('Su equipo sale aquí al empezar el combate: su hoja de equipo si la enseña y, si no, lo más usado de la Macar Dex.', 'Their team shows up here when the battle starts: their team sheet if it is open and, if not, the most used sets from the Macar Dex.')}</p>`;
     const team = Teams.current(bt), S = calcSides(bt, team), sheet = (bt.foe.sheet || []).length > 0;
-    // Tus 6 tal como los llevas (con Scarf, sin subidas ni campo), para ver a quién supera cada uno de los suyos.
-    const mine = (team ? parseSets(team.text) : []).map(x => ({ m: x, v: speed(Object.assign({}, x, { boosts: {}, status: '' }), null, 'me') }));
+    // Tus 6 como están ahora (subidas, parálisis, Tailwind, clima; Scarf), para ver a quién supera cada uno de los suyos. Con Trick Room va antes el más lento.
+    const F = fieldOf(bt), TR = !!F.tr, mineL = S.me.length ? S.me : (team ? parseSets(team.text) : []);
+    const mine = mineL.map(x => ({ m: x, v: speed(x, F, 'me') }));
+    const bst = m => { const b = (m.boosts && m.boosts.spe) || 0; return b ? ` (${b > 0 ? '+' : ''}${b})` : ''; };
     let out = UI.muHTML(bt) + `<div class="msm-thead"><b>${esc(bt.foe.name || tt('Rival', 'Foe'))}</b><small>${sheet ? tt('Hoja de equipo', 'Team sheet') : tt('Sin hoja: lo más usado', 'No sheet: most used')}</small><button class="msm-btn" data-a="rcopy">${tt('Copiar texto', 'Copy text')}</button></div>`;
     out += S.foe.map((m, i) => {
-      const raw = bt.foe.team[i] || {}, u = raw.used || { moves: [], item: '' }, seen = new Set(u.moves.map(cid)), v = speed(Object.assign({}, m, { boosts: {}, status: '' }), null, 'foe');
-      const grp = (L, cls, ic) => (L.length ? `<span class="${cls}"><b>${ic}</b>${L.map(x => `<span title="${esc(x.m.species)} ${x.v}">${sprite(x.m.species)}<small>${x.v}</small></span>`).join('')}</span>` : '');
-      const spd = mine.length ? `<div class="msm-rvsp">${grp(mine.filter(x => v > x.v), 'up', tt('Supera', 'Outspeeds'))}${grp(mine.filter(x => v === x.v), 'eq', tt('Empata', 'Ties'))}${grp(mine.filter(x => v < x.v), 'dn', tt('Más lento', 'Slower'))}</div>` : '';
+      const raw = bt.foe.team[i] || {}, u = raw.used || { moves: [], item: '' }, seen = new Set(u.moves.map(cid)), v = speed(m, F, 'foe');
+      const grp = (L, cls, ic) => (L.length ? `<span class="${cls}"><b>${ic}</b>${L.map(x => `<span title="${esc(x.m.species)} ${x.v}">${sprite(x.m.species)}<small>${x.v}${bst(x.m)}</small></span>`).join('')}</span>` : '');
+      const first = x => (TR ? v < x.v : v > x.v), after = x => (TR ? v > x.v : v < x.v);
+      const spd = mine.length ? `<div class="msm-rvsp">${grp(mine.filter(first), 'up', TR ? tt('Antes (TR)', 'First (TR)') : tt('Supera', 'Outspeeds'))}${grp(mine.filter(x => v === x.v), 'eq', tt('Empata', 'Ties'))}${grp(mine.filter(after), 'dn', TR ? tt('Después (TR)', 'Later (TR)') : tt('Más lento', 'Slower'))}</div>` : '';
       const fast = Object.assign({}, m, { sp: m.sp.slice(0, 5).concat([32]), nature: /Timid|Jolly|Hasty|Naive/.test(m.nature) ? m.nature : 'Timid', boosts: {}, status: '' }), vmax = speed(fast, null, 'foe');
       const slow = Object.assign({}, m, { sp: m.sp.slice(0, 5).concat([0]), nature: /Brave|Quiet|Relaxed|Sassy/.test(m.nature) ? m.nature : 'Brave', boosts: {}, status: '' }), vmin = speed(slow, null, 'foe');
       const itemSeen = u.item && cid(u.item) === cid(m.item);
       return `<div class="msm-rv ${m.fainted ? 'ko' : ''} ${m.active ? 'act' : ''}">
-        <div class="msm-rvh">${sprite(m.species)}<span><b>${esc(m.species)}</b><small><i class="${itemSeen ? 'seen' : ''}">${esc(m.item || '—')}</i> · ${esc(m.ability || '—')}</small></span><span class="msm-rvst"><em>${m.fainted ? 'KO' : pct(m.hp)}${m.status ? ` ${esc(m.status)}` : ''}</em><small>Spe ${v}</small></span><button class="msm-btn" data-rcalc="${cid(m.species)}" aria-label="${esc(tt('Calcular', 'Calc'))}">±</button></div>
+        <div class="msm-rvh">${sprite(m.species)}<span><b>${esc(m.species)}</b><small><i class="${itemSeen ? 'seen' : ''}">${esc(m.item || '—')}</i> · ${esc(m.ability || '—')}</small></span><span class="msm-rvst"><em>${m.fainted ? 'KO' : pct(m.hp)}${m.status ? ` ${esc(m.status)}` : ''}</em><small>Spe ${v}${bst(m)}</small></span><button class="msm-btn" data-rcalc="${cid(m.species)}" aria-label="${esc(tt('Calcular', 'Calc'))}">±</button></div>
         <div class="msm-moves">${m.moves.filter(Boolean).map(x => `<span class="${seen.has(cid(x)) ? 'seen' : ''}">${esc(x)}</span>`).join('')}</div>
         <small class="msm-rvs">${esc(m.nature || '—')}${m.guess ? ` <i>(${tt('lo más usado', 'most used')})</i>` : ''} · ${esc(spText(m) || '—')} · Spe ${vmin}–${vmax}</small>${spd}</div>`;
     }).join('');
-    out += `<p class="msm-note">${tt('Subrayado: lo que ya ha usado en el combate. El reparto (SP) es el más usado con su naturaleza; Spe con ese reparto y, al lado, de la mínima a la máxima posible. Supera / Más lento: contra tus 6 con su objeto (Scarf), sin subidas, Tailwind ni Trick Room.', 'Underlined: what they have already used in the battle. The spread (SP) is the most used with that nature; Spe with that spread and, next to it, from the slowest to the fastest possible. Outspeeds / Slower: against your 6 with their item (Scarf), without boosts, Tailwind or Trick Room.')}</p>`;
+    out += `<p class="msm-note">${tt('Subrayado: lo que ya ha usado en el combate. El reparto (SP) es el más usado con su naturaleza; Spe con ese reparto y, al lado, de la mínima a la máxima posible. Supera / Más lento: contra tus 6 como están ahora (subidas, parálisis, Tailwind, clima y Scarf); con Trick Room, quién va antes. La mínima–máxima, sin subidas.', 'Underlined: what they have already used in the battle. The spread (SP) is the most used with that nature; Spe with that spread and, next to it, from the slowest to the fastest possible. Outspeeds / Slower: against your 6 as they are now (boosts, paralysis, Tailwind, weather and Scarf); under Trick Room, who moves first. The min–max is without boosts.')}</p>`;
     return out;
   },
   /** Tu matchup del PC: Plan A / Plan B (2 leads + 2 atrás), a tener en cuenta y cómo usar el Plan B. */
