@@ -78,6 +78,7 @@ app.whenReady().then(async () => {
   await step('guardada', `(() => { const M = window.__msm; return M.DB.pending().map(x => ({ id: x.id, team: x.m.team, notas: x.m.notes, mark: x.m.mark })); })()`);
   await step('mandar', `(async () => { document.querySelector('#msmDock [data-tab="pc"]').click(); await new Promise(r => setTimeout(r, 200)); document.querySelector('[data-a="send"]').click(); await new Promise(r => setTimeout(r, 600)); return { mandadas: window.__sent.map(x => x.name), pendientes: window.__msm.DB.pending().length }; })()`);
   await shot('9-mandado');
+  await step('nota despues', `(() => { const M = window.__msm; M.Live.set('gen9championsvgc2026regmd-424242', M.Live.get('gen9championsvgc2026regmd-424242') + String.fromCharCode(10) + '[T4] Luego'); return { pendientes: M.DB.pending().length, notas: M.DB.get('gen9championsvgc2026regmd-424242').m.notes.split(String.fromCharCode(10)).length }; })()`);
   fs.writeFileSync(path.join(OUT, `${W}x${H}-partida.json`), JSON.stringify((await js('window.__sent'))[0] || null));
   console.log(errors.length ? `ERRORES:\n${errors.join('\n')}` : 'sin errores');
   app.quit();

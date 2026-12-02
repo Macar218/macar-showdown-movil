@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Macar Showdown (móvil)
 // @namespace    https://github.com/Macar218
-// @version      0.4.1
+// @version      0.4.2
 // @description  Juega en Showdown con tus equipos del PC: calculadora, resumen del equipo y notas por turno; tus partidas van al PC por Archivos (OneDrive).
 // @match        https://play.pokemonshowdown.com/*
 // @run-at       document-start
@@ -597,7 +597,7 @@ const setText = m => [`${m.species}${m.item ? ` @ ${m.item}` : ''}`, m.ability &
 
 // Macar Showdown (móvil) · lo que corre en la página de Showdown: tus equipos del PC, apuntes, calculadora,
 // resumen del equipo y partidas que mandas al PC por Archivos (app OneDrive). Solo para jugar.
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const NS = 'msm.';
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -624,8 +624,10 @@ const DB = {
     } catch (e) { DB.err = String(e.message || e); }
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* nada */ }
   },
+  /** Una partida ya mandada al PC no vuelve a quedar pendiente (Archivos no reemplaza: saldría otra copia «… 1.json» que el PC no lee). */
   put(m, dirty) {
-    const x = { id: idOf(m), m, dirty: !!dirty, t: (m.summary && m.summary.endedAt) || Date.now() };
+    const old = DB.map.get(idOf(m)), sent = !!(old && (old.sent || !old.dirty));
+    const x = { id: idOf(m), m, dirty: !!dirty && !sent, sent: sent || !dirty, t: (m.summary && m.summary.endedAt) || Date.now() };
     DB.map.set(x.id, x);
     if (DB.db) { try { DB.db.transaction('m', 'readwrite').objectStore('m').put(x); } catch (e) { UI.toast(tt('No se pudo guardar en el móvil', 'Could not save on the phone'), true); } }
     UI.dock();
@@ -1133,7 +1135,8 @@ const UI = {
       <div class="msm-kv"><span>${tt('Equipos', 'Teams')}</span><b>${T.L.length} · ${when(T)}</b><span>${tt('Cálculos', 'Calcs')}</span><b>${P.L.reduce((a, x) => a + x.calcs.length, 0)} · ${when(P)}</b><span>${tt('Ajustes', 'Settings')}</span><b>${when(S)}</b></div>
       <p class="msm-h">${tt('Mandar al PC', 'To the PC')}</p>
       <button class="msm-btn ${pend ? 'primary' : ''} wide" data-a="send" ${pend ? '' : 'disabled'}>⇪ ${pend ? tt(`Mandar ${pend} partida${pend > 1 ? 's' : ''} al PC`, `Send ${pend} battle${pend > 1 ? 's' : ''} to the PC`) : tt('Todo mandado', 'All sent')}</button>
-      <p class="msm-note">${tt('Guárdalas en OneDrive › Macar Showdown › partidas. Cierra la app del PC mientras juegas aquí: si no, también captura la partida y salen dos.', 'Save them in OneDrive › Macar Showdown › partidas. Close the PC app while you play here: otherwise it captures the battle too and you get two.')}</p>
+      ${pend ? `<button class="msm-btn wide" data-a="sentok">✓ ${tt('Ya están en el PC: darlas por mandadas', 'Already on the PC: mark them as sent')}</button>` : ''}
+      <p class="msm-note">${tt('Cada partida se manda una vez: lo que apuntes después se queda en el móvil. Guárdalas en OneDrive › Macar Showdown › partidas. Cierra la app del PC mientras juegas aquí: si no, también captura la partida y salen dos.', 'Each battle is sent once: what you note afterwards stays on the phone. Save them in OneDrive › Macar Showdown › partidas. Close the PC app while you play here: otherwise it captures the battle too and you get two.')}</p>
       <p class="msm-h">${tt('Ajustes', 'Settings')}</p>
       <label class="msm-check"><input type="checkbox" id="msmCap" ${CFG.capture ? 'checked' : ''}> ${tt('Guardar mis combates al terminar', 'Save my battles when they end')}</label>
       <label class="msm-check"><input type="checkbox" id="msmDockOn" ${CFG.dock ? 'checked' : ''}> ${tt('Barra de abajo en el combate', 'Bottom bar in battle')}</label>
@@ -1160,6 +1163,7 @@ const UI = {
     else if (a === 'noteadd') { const i = $q('#msmNoteTxt'), v = i ? i.value.trim() : ''; if (!v) { UI.toast(tt('Escribe la nota', 'Write the note'), true); return; } const r = Live.add('', v); if (r) UI.toast(`T${r.t} ✎`); UI.paint(); }
     else if (a === 'tsd') { const b = curBattle(), t = Teams.current(b && readBattle(b)); try { Teams.toShowdown(t); UI.toast(tt('En el Teambuilder', 'In the Teambuilder')); } catch (er) { UI.toast(er.message, true); } }
     else if (a === 'rcopy') UI.rcopy();
+    else if (a === 'sentok') { for (const x of DB.pending()) DB.put(x.m, false); UI.toast(tt('Dadas por mandadas', 'Marked as sent')); UI.paint(); }
     else if (a === 'load') UI.load();
     else if (a === 'send') UI.send();
   },
