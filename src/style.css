@@ -147,27 +147,6 @@ body.msm-on .ps-room{bottom:calc(50px + env(safe-area-inset-bottom))!important}
 .msm-moves span.seen,.msm-rvh i.seen{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;color:var(--ink)}
 .msm-rvs{color:var(--muted);font-size:12px;display:block}
 .msm-rvs i{font-style:normal;color:var(--warn)}
-/* Calculadora libre */
-.msm-ftgt{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
-.msm-ftgt .msm-seg{flex:1;margin:4px 0}
-.msm-ftgt .msm-btn{min-height:34px;padding:4px 12px}
-.msm-ed{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:4px 0}
-.msm-ed summary{display:flex;align-items:center;gap:8px;padding:3px 8px;list-style:none;cursor:pointer}
-.msm-ed summary::-webkit-details-marker{display:none}
-.msm-ed summary span{flex:1;min-width:0;display:flex;flex-direction:column}
-.msm-ed summary small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.msm-ed summary em{font-style:normal;color:var(--accent);font-size:12px}
-.msm-ed[open] summary em{color:var(--muted)}
-.msm-edb{padding:2px 8px 8px}
-.msm-edb label{display:block;color:var(--muted);font-size:12px;margin:4px 0}
-.msm-edb label input,.msm-edb label select{margin-top:2px;padding:6px 7px}
-.msm-g2{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
-.msm-sp{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:end;margin:6px 0}
-.msm-sp .msm-lbl{grid-column:1/-1}
-.msm-sp .msm-lbl b{color:var(--ink)}
-.msm-sp label{margin:0;text-align:center}
-.msm-sp label i{font-style:normal;color:var(--ink)}
-.msm-sp input,.msm-sp select{padding:6px 2px;text-align:center}
 .msm-rv .msm-spr{width:32px;height:32px}
 .msm-rv .msm-moves{gap:2px}
 .msm-rv .msm-moves span{padding:2px 6px;font-size:12.5px}

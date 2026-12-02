@@ -310,9 +310,7 @@ const Cap = {
 };
 
 /* ---------------- Calculadora en el combate ---------------- */
-const CS = { me: null, foe: null, field: null, fkey: '', picks: {}, mode: 'battle', free: { me: null, foe: null }, ffield: blankField(), ftgt: 'foe', fopen: { me: false, foe: false } };
-/** Copia editable de un Pokémon para la calculadora libre. */
-const freeMon = m => ({ species: m.species, item: m.item || '', ability: m.ability || '', nature: m.nature || 'Hardy', sp: (m.sp || [0, 0, 0, 0, 0, 0]).slice(), moves: [0, 1, 2, 3].map(i => (m.moves || [])[i] || ''), hp: m.fainted ? 100 : m.hp || 100, boosts: Object.assign({}, m.boosts || {}), status: m.status || '' });
+const CS = { me: null, foe: null, field: null, fkey: '', picks: {} };
 /** Tus Pokémon y los suyos con su set: tuyo = del equipo (SP exactos); suyo = hoja de equipo o lo más usado. PS, subidas y estado del combate. */
 function calcSides(bt, team) {
   const mySets = team ? parseSets(team.text) : [];
@@ -404,8 +402,7 @@ const UI = {
     } catch (e) { body = `<p class="msm-note bad">${esc(e.message || e)}</p>`; }
     const titles = { notes: tt('Notas', 'Notes'), calc: tt('Calculadora', 'Calculator'), team: tt('Tu equipo', 'Your team'), rival: tt('Su equipo', 'Their team'), pc: tt('PC y ajustes', 'PC & settings') };
     const keepTa = document.activeElement && document.activeElement.id === 'msmLive' ? { s: document.activeElement.selectionStart } : null;
-    if (UI.tab === 'calc') UI.lists();
-    const sc = $q('#msmSheet .msm-sbody'), top = sc && UI.lastTab === UI.tab ? sc.scrollTop : 0;
+        const sc = $q('#msmSheet .msm-sbody'), top = sc && UI.lastTab === UI.tab ? sc.scrollTop : 0;
     const open = [...document.querySelectorAll('#msmSheet details[data-k][open]')].map(x => x.dataset.k);
     sh.innerHTML = `<div class="msm-shead"><b>${titles[UI.tab]}</b><button class="msm-btn" data-a="close" aria-label="${esc(tt('Cerrar', 'Close'))}">✕</button></div><div class="msm-sbody">${body}</div>`;
     if (UI.lastTab === UI.tab) for (const k of open) { const d = sh.querySelector(`details[data-k="${k}"]`); if (d) d.open = true; }
@@ -429,10 +426,8 @@ const UI = {
   calcHTML(bt) {
     const team = Teams.current(bt);
     const S = calcSides(bt, team);
-    const live = !!(bt && S.me.length && S.foe.length);
-    const free = CS.mode === 'free' || !live;
-    let out = live ? `<div class="msm-seg"><button data-cmode="battle" class="${free ? '' : 'on'}">${tt('Combate', 'Battle')}</button><button data-cmode="free" class="${free ? 'on' : ''}">${tt('Libre', 'Free')}</button></div>` : '';
-    if (free) return out + UI.freeHTML(S, team);
+    if (!bt || !S.me.length || !S.foe.length) return `<p class="msm-note">${tt('La calculadora sale en el combate: tus 6 y los suyos.', 'The calculator shows up in battle: your 6 and theirs.')}</p>`;
+    let out = '';
     const mi = pickI(S.me, CS.me), fi = pickI(S.foe, CS.foe);
     const me = S.me[mi], foe = S.foe[fi];
     // Campo del combate: se rehace cada turno; lo que cambies a mano dura hasta el siguiente.
@@ -471,77 +466,6 @@ const UI = {
       <div class="msm-row">${sel('weather', ['Sun', 'Rain', 'Sand', 'Snow'], F.weather)}${sel('terrain', ['Electric', 'Grassy', 'Psychic', 'Misty'], F.terrain)}${tg('tr', 'Trick Room', F.tr)}${tg('crit', 'Crit', F.crit)}</div>
       <div class="msm-row"><span class="msm-lbl">${tt('Tú', 'You')}</span>${tg('me.tw', 'Tailwind', F.me.tw)}${tg('me.hh', 'Helping Hand', F.me.hh)}${tg('me.ref', 'Reflect', F.me.ref)}${tg('me.ls', 'Light Screen', F.me.ls)}${tg('me.veil', 'Aurora Veil', F.me.veil)}</div>
       <div class="msm-row"><span class="msm-lbl">${tt('Rival', 'Foe')}</span>${tg('foe.tw', 'Tailwind', F.foe.tw)}${tg('foe.hh', 'Helping Hand', F.foe.hh)}${tg('foe.ref', 'Reflect', F.foe.ref)}${tg('foe.ls', 'Light Screen', F.foe.ls)}${tg('foe.veil', 'Aurora Veil', F.foe.veil)}</div></details>`;
-  },
-  /** El campo que tocas: el del combate o el de la calculadora libre. */
-  curField() { return CS.mode === 'free' || !CS.field || !curBattle() ? CS.ffield : CS.field; },
-  /** Listas para escribir con sugerencias (Pokémon, objetos, habilidades y movimientos del motor). */
-  lists() {
-    if ($q('#msmDlSp')) return;
-    const names = it => { const o = []; for (const x of it) o.push(x.name); return [...new Set(o)].sort(); };
-    const dl = (id, L) => `<datalist id="${id}">${L.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
-    const d = document.createElement('div'); d.hidden = true;
-    d.innerHTML = dl('msmDlSp', names(G.species)) + dl('msmDlIt', names(G.items)) + dl('msmDlAb', names(G.abilities)) + dl('msmDlMv', names(G.moves).filter(x => x !== '(No Move)'));
-    $q('#msmRoot').appendChild(d);
-  },
-  /** Calculadora libre: dos Pokémon que eliges y cambias a mano, como la calculadora de siempre. */
-  freeHTML(S, team) {
-    const fr = CS.free;
-    const fromList = (L, i) => (L[i] ? freeMon(L[i]) : null);
-    if (!fr.me) fr.me = fromList(S.me, pickI(S.me, CS.me)) || freeMon(foeSet('Incineroar', MDex.data));
-    if (!fr.foe) fr.foe = fromList(S.foe, S.foe.length ? pickI(S.foe, CS.foe) : -1) || freeMon(foeSet('Garchomp', MDex.data));
-    const own = team ? parseSets(team.text) : [];
-    const chips = (L, side) => L.map((m, i) => `<button class="msm-pk" data-fload="${side}:${i}" aria-label="${esc(m.species)}">${sprite(m.species)}</button>`).join('');
-    let out = `<div class="msm-pks"><span class="msm-lbl">${tt('Tuyos', 'Yours')}</span>${chips(own, 'own')}</div>`;
-    if (S.foe.length) out += `<div class="msm-pks"><span class="msm-lbl">${tt('Rival', 'Foe')}</span>${chips(S.foe, 'foe')}</div>`;
-    out += `<div class="msm-ftgt"><span>${tt('Al tocar uno va a', 'A tap loads it into')}</span><div class="msm-seg"><button data-ftgt="me" class="${CS.ftgt === 'me' ? 'on' : ''}">${tt('Izquierda', 'Left')}</button><button data-ftgt="foe" class="${CS.ftgt === 'foe' ? 'on' : ''}">${tt('Derecha', 'Right')}</button></div><button class="msm-btn" data-a="fswap" aria-label="${esc(tt('Cambiar de lado', 'Swap sides'))}">⇄</button></div>`;
-    out += UI.editHTML('me', fr.me) + UI.editHTML('foe', fr.foe);
-    return out + `<div id="msmFres">${UI.resultHTML(fr.me, fr.foe, CS.ffield)}</div>` + UI.fieldHTML(CS.ffield);
-  },
-  editHTML(side, m) {
-    const k = p => `data-fe="${side}.${p}"`;
-    const opt = (L, v) => L.map(x => `<option value="${esc(x[0])}" ${String(v) === String(x[0]) ? 'selected' : ''}>${esc(x[1])}</option>`).join('');
-    const nat = Object.keys(calc.NATURES).map(n => { const [u, d] = calc.NATURES[n]; return [n, u === d ? n : `${n} (+${STAT_TXT[u]} −${STAT_TXT[d]})`]; });
-    const bst = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(x => [x, x > 0 ? `+${x}` : String(x)]);
-    const tot = m.sp.reduce((a, x) => a + x, 0), st = statsOf(m) || {};
-    return `<details class="msm-ed" data-k="ed${side}" ${CS.fopen[side] ? 'open' : ''}><summary>${UI.edSum(m)}</summary>
-      <div class="msm-edb">
-      <label>${tt('Pokémon', 'Pokémon')}<input ${k('species')} list="msmDlSp" value="${esc(m.species)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <div class="msm-g2"><label>${tt('Objeto', 'Item')}<input ${k('item')} list="msmDlIt" value="${esc(m.item)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>${tt('Habilidad', 'Ability')}<input ${k('ability')} list="msmDlAb" value="${esc(m.ability)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
-      <label>${tt('Naturaleza', 'Nature')}<select ${k('nature')}>${opt(nat, m.nature)}</select></label>
-      <div class="msm-sp"><span class="msm-lbl">SP <b data-tot>${tot}/66</b></span>${STATS.map((s, i) => `<label><small>${STAT_TXT[s]} <i data-st="${s}">${st[s] || ''}</i></small><input type="number" inputmode="numeric" min="0" max="32" ${k(`sp.${i}`)} value="${m.sp[i]}"></label>`).join('')}</div>
-      <div class="msm-sp"><span class="msm-lbl">${tt('Subidas', 'Boosts')}</span>${STATS.slice(1).map(s => `<label><small>${STAT_TXT[s]}</small><select ${k(`b.${s}`)}>${opt(bst, (m.boosts && m.boosts[s]) || 0)}</select></label>`).join('')}</div>
-      <div class="msm-g2"><label>${tt('PS %', 'HP %')}<input type="number" inputmode="decimal" min="1" max="100" ${k('hp')} value="${m.hp}"></label><label>${tt('Estado', 'Status')}<select ${k('status')}>${opt([['', tt('Sano', 'Healthy')], ['brn', 'Burn'], ['par', 'Paralysis'], ['psn', 'Poison'], ['tox', 'Toxic'], ['slp', 'Sleep'], ['frz', 'Freeze']], m.status)}</select></label></div>
-      <div class="msm-g2">${[0, 1, 2, 3].map(i => `<label>${tt('Movimiento', 'Move')} ${i + 1}<input ${k(`mv.${i}`)} list="msmDlMv" value="${esc(m.moves[i] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`).join('')}</div>
-      </div></details>`;
-  },
-  edSum: m => `${sprite(m.species)}<span><b>${esc(m.species)}</b><small>${esc([m.item, m.ability].filter(Boolean).join(' · ') || '—')}</small></span><em>${tt('Editar', 'Edit')}</em>`,
-  /** Tras cambiar un dato: solo el resultado y ese Pokémon, sin repintar el resto (así no se pierde el campo al que pasas). */
-  freeRefresh(path, el) {
-    const side = path.split('.')[0], f = path.split('.')[1], m = CS.free[side], ed = $q(`#msmSheet details[data-k="ed${side}"]`);
-    if (!m || !ed) { UI.paint(); return; }
-    if (f === 'species') { const open = ed.open; ed.outerHTML = UI.editHTML(side, m); const n = $q(`#msmSheet details[data-k="ed${side}"]`); if (n) n.open = open; }
-    else {
-      ed.querySelector('summary').innerHTML = UI.edSum(m);
-      const st = statsOf(m) || {}; ed.querySelectorAll('[data-st]').forEach(x => { x.textContent = st[x.dataset.st] || ''; });
-      const tb = ed.querySelector('[data-tot]'); if (tb) tb.textContent = `${m.sp.reduce((a, x) => a + x, 0)}/66`;
-      if (el && el.tagName === 'INPUT') { const [, , i] = path.split('.'); el.value = f === 'sp' ? m.sp[+i] : f === 'mv' ? m.moves[+i] : f === 'hp' ? m.hp : m[f]; }
-    }
-    const r = $q('#msmFres'); if (r) r.innerHTML = UI.resultHTML(CS.free.me, CS.free.foe, CS.ffield);
-  },
-  /** Cambia un dato del Pokémon de la calculadora libre. Al cambiar de Pokémon, su set más usado. */
-  freeSet(path, v) {
-    const [side, f, i] = path.split('.'), m = CS.free[side]; if (!m) return;
-    v = String(v == null ? '' : v).trim();
-    if (f === 'species') {
-      const n = speciesName(v); if (!n) { UI.toast(tt('No está en Champions', 'Not in Champions'), true); return; }
-      if (n !== m.species) CS.free[side] = freeMon(foeSet(n, MDex.data));
-    } else if (f === 'item' || f === 'ability') { const kind = f === 'item' ? 'items' : 'abilities'; let o = null; try { o = v ? G[kind].get(cid(v)) : null; } catch (e) { o = null; } if (v && !o) UI.toast(tt('No está en Champions', 'Not in Champions'), true); else m[f] = o ? o.name : ''; }
-    else if (f === 'nature') m.nature = v;
-    else if (f === 'status') m.status = v;
-    else if (f === 'hp') m.hp = Math.max(1, Math.min(100, +v || 100));
-    else if (f === 'b') m.boosts = Object.assign({}, m.boosts, { [i]: +v || 0 });
-    else if (f === 'mv') { let o = null; try { o = v ? G.moves.get(cid(v)) : null; } catch (e) { o = null; } if (v && !o) { UI.toast(tt('No está en Champions', 'Not in Champions'), true); return; } m.moves[+i] = o ? o.name : ''; m.moves = m.moves.slice(0, 4); for (let j = 0; j < 4; j++) if (m.moves[j] == null) m.moves[j] = ''; }
-    else if (f === 'sp') { const rest = 66 - m.sp.reduce((a, x, j) => a + (j === +i ? 0 : x), 0); m.sp[+i] = Math.max(0, Math.min(32, rest, Math.round(+v) || 0)); }
   },
   /** Tus cálculos de Mi PC de ese Pokémon (contra ese rival, si lo hay). */
   myCalcsHTML(team, me, foe) {
@@ -622,7 +546,7 @@ const UI = {
   },
 
   click(e) {
-    const el = e.target.closest && e.target.closest('#msmRoot [data-a], #msmRoot [data-tab], #msmRoot [data-mark], #msmRoot [data-lang], #msmRoot [data-cp], #msmRoot [data-fld], #msmRoot [data-fpick], #msmRoot [data-cmode], #msmRoot [data-fload], #msmRoot [data-ftgt], #msmRoot [data-rcalc]');
+    const el = e.target.closest && e.target.closest('#msmRoot [data-a], #msmRoot [data-tab], #msmRoot [data-mark], #msmRoot [data-lang], #msmRoot [data-cp], #msmRoot [data-fld], #msmRoot [data-fpick], #msmRoot [data-rcalc]');
     if (!el) return;
     e.preventDefault(); e.stopPropagation();
     const d = el.dataset, a = d.a;
@@ -630,19 +554,14 @@ const UI = {
     if (d.mark) { const r = Live.add(d.mark); if (r) UI.toast(`T${r.t} · ${tt(r.w.es, r.w.en)}`); UI.paint(); return; }
     if (d.lang) { CFG.lang = d.lang; saveCfg(); UI.paint(); return; }
     if (d.cp) { const [side, k] = d.cp.split(':'); CS[side] = k; UI.paint(); return; }
-    if (d.fld) { const F = UI.curField(), [s, k] = d.fld.split('.'); if (k) F[s][k] = !F[s][k]; else F[s] = !F[s]; UI.paint(); return; }
-    if (d.cmode) { CS.mode = d.cmode; UI.paint(); return; }
-    if (d.ftgt) { CS.ftgt = d.ftgt; UI.paint(); return; }
-    if (d.rcalc) { CS.foe = d.rcalc; CS.mode = 'battle'; UI.tab = 'calc'; UI.paint(); return; }
-    if (d.fload) { const [src, i] = d.fload.split(':'), b = curBattle(), bt = b ? readBattle(b) : null, team = Teams.current(bt); const L = src === 'own' ? (team ? parseSets(team.text) : []) : calcSides(bt, team).foe; if (L[+i]) { CS.free[CS.ftgt] = freeMon(L[+i]); UI.toast(`${L[+i].species} → ${CS.ftgt === 'me' ? tt('izquierda', 'left') : tt('derecha', 'right')}`); } UI.paint(); return; }
-    if (d.fpick) { const [sp, k, i] = d.fpick.split(':'); CS.picks[sp] = Object.assign({}, CS.picks[sp], { [k]: +i }); UI.paint(); return; }
+    if (d.fld) { const F = CS.field, [s, k] = d.fld.split('.'); if (k) F[s][k] = !F[s][k]; else F[s] = !F[s]; UI.paint(); return; }
+    if (d.rcalc) { CS.foe = d.rcalc; UI.tab = 'calc'; UI.paint(); return; }
     if (a === 'close') { UI.open = false; UI.paint(); }
     else if (a === 'tcycle') { const b = curBattle(); if (!b) return; const cur = Live.pin != null ? Live.pin : b.turn; Live.pin = cur - 1 < Math.max(0, b.turn - 3) ? null : cur - 1; UI.paint(); }
     else if (a === 'tm' || a === 'tp') { const b = curBattle(); const cur = Live.pin != null ? Live.pin : b ? b.turn : 0; Live.pin = Math.max(0, cur + (a === 'tp' ? 1 : -1)); if (b && Live.pin === b.turn) Live.pin = null; UI.paint(); }
     else if (a === 'tnow') { Live.pin = null; UI.paint(); }
     else if (a === 'noteadd') { const i = $q('#msmNoteTxt'), v = i ? i.value.trim() : ''; if (!v) { UI.toast(tt('Escribe la nota', 'Write the note'), true); return; } const r = Live.add('', v); if (r) UI.toast(`T${r.t} ✎`); UI.paint(); }
     else if (a === 'tsd') { const b = curBattle(), t = Teams.current(b && readBattle(b)); try { Teams.toShowdown(t); UI.toast(tt('En el Teambuilder', 'In the Teambuilder')); } catch (er) { UI.toast(er.message, true); } }
-    else if (a === 'fswap') { const f = CS.free; [f.me, f.foe] = [f.foe, f.me]; UI.paint(); }
     else if (a === 'rcopy') UI.rcopy();
     else if (a === 'load') UI.load();
     else if (a === 'send') UI.send();
@@ -672,8 +591,7 @@ const UI = {
   },
   input(e) {
     const t = e.target, id = t && t.id;
-    if (t && t.dataset && t.dataset.fsel && t.closest && t.closest('#msmRoot')) { e.stopPropagation(); if (e.type === 'change') { UI.curField()[t.dataset.fsel] = t.value; UI.paint(); } return; }
-    if (t && t.dataset && t.dataset.fe && t.closest && t.closest('#msmRoot')) { e.stopPropagation(); if (e.type === 'change') { UI.freeSet(t.dataset.fe, t.value); UI.freeRefresh(t.dataset.fe, t); } return; }
+    if (t && t.dataset && t.dataset.fsel && t.closest && t.closest('#msmRoot')) { e.stopPropagation(); if (e.type === 'change') { CS.field[t.dataset.fsel] = t.value; UI.paint(); } return; }
     if (!id || !/^msm/.test(id)) return;
     e.stopPropagation();
     if (id === 'msmLive') { const b = curBattle(); if (b) Live.set(b.mid, t.value); }
