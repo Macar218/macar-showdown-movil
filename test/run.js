@@ -83,6 +83,29 @@ if (fs.existsSync(desk)) t('la app del PC la lee', () => {
     assert.ok(st.setNotes(s.id, s.notes + '\n[T3] Desde el PC'), 'el PC puede editarla');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+// El análisis que pones al acabar en el móvil (analizada, motivos, lo que te llevas, notas de mal hecho) es el del PC.
+if (fs.existsSync(desk)) t('el análisis del móvil llega al PC', () => {
+  const { Store } = require(desk);
+  const Stats = require(path.join(desk, '..', '..', 'renderer', 'stats.js'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msm-'));
+  try {
+    const st = new Store(dir);
+    st.setSettings({ showdownName: 'Macar Test' });
+    const notes = L.insertLine(m.notes, '[T1] Bad play: Protect tarde', 1);
+    const x = L.applyReview(Object.assign({}, m, { team: 't1' }), { notes, why: ['play', 'macro'], lesson: 'Guardar Fake Out', done: true });
+    fs.writeFileSync(path.join(dir, 'partidas', L.matchFile(x.summary.id)), JSON.stringify(x));
+    st.refresh();
+    const s = st.list().find(y => y.id === x.summary.id);
+    assert.ok(s, 'sale en la lista');
+    assert.strictEqual(s.mark.a, 'done');
+    assert.deepStrictEqual(Array.from(s.review.why), ['play', 'macro']);
+    assert.strictEqual(s.review.lesson, 'Guardar Fake Out');
+    assert.strictEqual(s.team, 't1');
+    assert.ok(Stats.tagsOf(s.notes).some(g => g.k === 'bplay' && g.turn === 1), 'la marca Mal hecho en su turno');
+    assert.ok(Stats.whyOf(s).has('play') && Stats.whyOf(s).has('macro'), 'cuenta en «Por qué pierdes»');
+    for (const k of L.REVIEW_KEYS) assert.ok(Store.WHY.includes(k), `motivo ${k} igual que en el PC`);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
 else console.log('(sin la app del PC al lado: se salta la prueba de compatibilidad)');
 
 // Calculadora: el mismo motor que el PC, cargado como en el script.
