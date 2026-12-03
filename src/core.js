@@ -321,7 +321,9 @@ const Cap = {
         if (!m.summary.me || (!m.summary.turns && !m.summary.p1.name)) continue;
         const old = DB.get(m.summary.id);
         DB.put(old ? mergeMatch(old.m, m) : m, true);
-        if (first) UI.toast(tt('Partida guardada. Mándala al PC en ⚙.', 'Battle saved. Send it to the PC in ⚙.'));
+        // Al acabar (también con /forfeit) sale su análisis, como en el PC: una vez por partida.
+        if (first && m.summary.me && m.summary.result) { UI.endId = m.summary.id; LS.set('endId', UI.endId); UI.endT = null; UI.whyMore = ''; UI.open = true; UI.tab = 'end'; UI.paint(); UI.toast(tt('Partida guardada. Mándala al PC en ⚙.', 'Battle saved. Send it to the PC in ⚙.')); }
+        else if (first) UI.toast(tt('Partida guardada. Mándala al PC en ⚙.', 'Battle saved. Send it to the PC in ⚙.'));
       } catch (e) { UI.toast(String(e.message || e), true); }
     }
   }
@@ -356,7 +358,7 @@ const pickI = (L, cur) => { const i = L.findIndex(m => cid(m.species) === cur); 
 
 /* ---------------- Interfaz ---------------- */
 const UI = {
-  open: false, tab: 'notes',
+  open: false, tab: 'notes', endId: LS.get('endId', ''), endT: null, whyMore: '', undo: null,
   mount() {
     if ($q('#msmRoot')) return;
     const st = document.createElement('style'); st.id = 'msmStyle'; st.textContent = CSS; document.head.appendChild(st);
@@ -378,17 +380,18 @@ const UI = {
     const el = $q('#msmDock'); if (!el) return;
     const b = curBattle(), pend = DB.pending().length, full = !!(b && CFG.dock);
     const t = b ? (Live.pin != null ? Live.pin : b.turn) : 0, n = b ? Live.get(b.mid).split('\n').filter(l => l.trim()).length : 0;
-    const key = `${b ? b.mid : ''}|${UI.muHit}|${t}|${n}|${Live.pin != null}|${UI.open}|${UI.tab}|${pend}|${CFG.lang}|${full}`;
+    const over = !!(b && DB.get(b.mid)), endTab = () => tab('end', '★', tt('Análisis de la partida', 'Battle analysis'), tt('Análisis', 'Analysis'));
+    const key = `${b ? b.mid : ''}|${UI.muHit}|${t}|${n}|${Live.pin != null}|${UI.open}|${UI.tab}|${pend}|${CFG.lang}|${full}|${over}|${UI.endId || ''}`;
     document.body.classList.toggle('msm-on', full);
     if (key === UI.dockKey) return;
     UI.dockKey = key;
     const tab = (k, ic, l, s) => `<button class="msm-dk lab ${UI.open && UI.tab === k ? 'on' : ''}" data-tab="${k}" aria-label="${esc(l)}">${ic}<em>${esc(s)}</em>${k === 'pc' && pend ? `<small>${pend}</small>` : ''}</button>`;
     el.className = full ? 'full' : 'mini';
     el.innerHTML = full
-      ? `<button class="msm-dk t ${Live.pin != null ? 'pin' : ''}" data-a="tcycle" title="${esc(tt('Turno (toca para el anterior)', 'Turn (tap for the previous one)'))}">T${t}</button>
-        <button class="msm-dk look" data-mark="tolook" aria-label="${esc(tt('Por analizar', 'To analyse'))}">?</button><button class="msm-dk bad" data-mark="bplay" aria-label="${esc(tt('Mal hecho', 'Bad play'))}">✗</button><button class="msm-dk good" data-mark="gplay" aria-label="${esc(tt('Buena jugada', 'Good play'))}">✓</button>
+      ? `${over ? endTab() : `<button class="msm-dk t ${Live.pin != null ? 'pin' : ''}" data-a="tcycle" title="${esc(tt('Turno (toca para el anterior)', 'Turn (tap for the previous one)'))}">T${t}</button>
+        <button class="msm-dk look" data-mark="tolook" aria-label="${esc(tt('Por analizar', 'To analyse'))}">?</button><button class="msm-dk bad" data-mark="bplay" aria-label="${esc(tt('Mal hecho', 'Bad play'))}">✗</button><button class="msm-dk good" data-mark="gplay" aria-label="${esc(tt('Buena jugada', 'Good play'))}">✓</button>`}
         ${tab('notes', `✎${n ? `<small>${n}</small>` : ''}`, tt('Notas', 'Notes'), tt('Notas', 'Notes'))}${tab('calc', '±', tt('Calculadora', 'Calculator'), 'Calc')}${tab('team', '◉', tt('Tu equipo', 'Your team'), tt('Equipo', 'Team'))}${tab('rival', `◎${UI.muHit === b.mid ? '<small class="mu">MU</small>' : ''}`, tt('Su equipo', 'Their team'), tt('Rival', 'Rival'))}${tab('pc', '⚙', 'PC', 'PC')}`
-      : `${tab('team', '◉', tt('Tu equipo', 'Your team'), tt('Equipo', 'Team'))}${tab('pc', '⚙', 'PC', 'PC')}`;
+      : `${UI.endId && DB.get(UI.endId) ? endTab() : ''}${tab('team', '◉', tt('Tu equipo', 'Your team'), tt('Equipo', 'Team'))}${tab('pc', '⚙', 'PC', 'PC')}`;
   },
   /** El panel va debajo del combate (para seguir viéndolo) y encima de la barra; en horizontal, a la derecha. */
   place() {
@@ -416,9 +419,10 @@ const UI = {
       else if (UI.tab === 'calc') body = UI.calcHTML(bt);
       else if (UI.tab === 'team') body = UI.teamHTML(bt);
       else if (UI.tab === 'rival') body = UI.rivalHTML(bt);
+      else if (UI.tab === 'end') body = UI.endHTML();
       else body = UI.pcHTML();
     } catch (e) { body = `<p class="msm-note bad">${esc(e.message || e)}</p>`; }
-    const titles = { notes: tt('Notas', 'Notes'), calc: tt('Calculadora', 'Calculator'), team: tt('Tu equipo', 'Your team'), rival: tt('Su equipo', 'Their team'), pc: tt('PC y ajustes', 'PC & settings') };
+    const titles = { notes: tt('Notas', 'Notes'), calc: tt('Calculadora', 'Calculator'), team: tt('Tu equipo', 'Your team'), rival: tt('Su equipo', 'Their team'), end: tt('Análisis de la partida', 'Battle analysis'), pc: tt('PC y ajustes', 'PC & settings') };
     const keepTa = document.activeElement && document.activeElement.id === 'msmLive' ? { s: document.activeElement.selectionStart } : null;
         const sc = $q('#msmSheet .msm-sbody'), top = sc && UI.lastTab === UI.tab ? sc.scrollTop : 0;
     const open = [...document.querySelectorAll('#msmSheet details[data-k][open]')].map(x => x.dataset.k);
@@ -437,9 +441,46 @@ const UI = {
     return `<div class="msm-row"><span class="msm-lbl">${tt('Turno', 'Turn')}</span><button class="msm-btn" data-a="tm">−</button><b class="msm-tn">T${t}</b><button class="msm-btn" data-a="tp">+</button>${Live.pin != null ? `<button class="msm-btn" data-a="tnow">${tt('Ahora', 'Now')} (T${b.turn})</button>` : ''}</div>
       <div class="msm-marks"><button class="msm-mk look" data-mark="tolook">? ${tt('Por analizar', 'To analyse')}</button><button class="msm-mk bad" data-mark="bplay">✗ ${tt('Mal hecho', 'Bad play')}</button><button class="msm-mk good" data-mark="gplay">✓ ${tt('Buena jugada', 'Good play')}</button></div>
       <div class="msm-row"><input id="msmNoteTxt" placeholder="${esc(tt('Nota en este turno', 'Note on this turn'))}" enterkeyhint="done" autocomplete="off"><button class="msm-btn primary" data-a="noteadd">+ T${t}</button></div>
-      <div class="msm-lines">${lines.map(l => { const g = tagOf(l), n = turnOf(l); return `<div class="msm-line ${g ? (g.good ? 'good' : g.look ? 'look' : 'bad') : ''}">${n != null ? `<b>T${n}</b> ` : ''}${esc(l.replace(/^\s*\[T\d+\]\s*/, ''))}</div>`; }).join('') || `<p class="msm-note">${tt('Un toque en ? ✗ ✓ de la barra marca el turno de ahora. El análisis, luego en el PC.', 'A tap on ? ✗ ✓ in the bar marks the current turn. The analysis, later on the PC.')}</p>`}</div>
+      ${UI.linesHTML(b.mid, lines) || `<p class="msm-note">${tt('Un toque en ? ✗ ✓ de la barra marca el turno de ahora. Al acabar, la partida te pide el análisis.', 'A tap on ? ✗ ✓ in the bar marks the current turn. When it ends, the battle asks for your analysis.')}</p>`}
       <details class="msm-raw" data-k="raw"><summary>${tt('Editar todo el texto', 'Edit the whole text')}</summary><textarea id="msmLive" rows="6">${esc(Live.get(b.mid))}</textarea></details>`;
   },
+  /** Las notas de una partida, una por línea con su × para borrarla (y «Deshacer» la última que borraste). */
+  linesHTML(mid, lines) {
+    const u = UI.undo && UI.undo.mid === mid;
+    if (!lines.length && !u) return '';
+    return `<div class="msm-lines">${u ? `<button class="msm-btn undo" data-a="nundo">↶ ${tt('Deshacer borrar', 'Undo delete')}</button>` : ''}${lines.map((l, i) => { const g = tagOf(l), n = turnOf(l); return `<div class="msm-line ${g ? (g.good ? 'good' : g.look ? 'look' : 'bad') : ''}"><span>${n != null ? `<b>T${n}</b> ` : ''}${esc(l.replace(/^\s*\[T\d+\]\s*/, ''))}</span><button class="msm-x" data-ndel="${esc(mid)}|${i}" aria-label="${esc(tt('Borrar', 'Delete'))}">×</button></div>`; }).join('')}</div>`;
+  },
+  /** Al acabar (también con /forfeit): como la ventana del PC. Por analizar, motivos, notas de lo que hiciste mal o bien y lo que te llevas. */
+  endHTML() {
+    const x = UI.endId && DB.get(UI.endId);
+    if (!x) return `<p class="msm-note">${tt('Aquí sale el análisis de tu última partida al acabarla.', 'The analysis of your last battle shows up here when it ends.')}</p>`;
+    const m = x.m, s = m.summary || {}, me = s.me || 'p1', op = me === 'p1' ? 'p2' : 'p1', mk = m.mark || {}, rv = m.review || {};
+    const res = s.result === 'win' ? tt('Victoria', 'Win') : s.result === 'loss' ? tt('Derrota', 'Loss') : tt('Empate', 'Tie');
+    const on = new Set(rv.why || []), first = s.result === 'win' ? GOOD : WHY, rest = s.result === 'win' ? WHY : GOOD;
+    const more = UI.whyMore === x.id, shown = more ? first.concat(rest) : first.concat(rest.filter(w => on.has(w.k)));
+    const lines = UI.notesOf(x.id).split('\n').filter(l => l.trim()), t = UI.endT != null ? UI.endT : (s.turns || 0);
+    const aTxt = mk.a === 'done' ? `🎯 ${tt('Analizada', 'Analysed')}` : mk.a ? `🔍 ${tt('Por analizar', 'To analyse')}` : `+ ${tt('Para analizar', 'To analyse')}`;
+    return `<div class="msm-endh ${s.result || ''}"><b>${res}</b><span>vs ${esc((s[op] && s[op].name) || '?')}</span><small>${s.turns || 0} ${tt('turnos', 'turns')}${x.sent ? ` · ${tt('ya mandada al PC', 'already sent to the PC')}` : ''}</small></div>
+      <p class="msm-h">${tt('Análisis', 'Analysis')}</p>
+      <button class="msm-mka ${mk.a === 'done' ? 'done' : mk.a ? 'pend' : ''}" data-a="enda">${aTxt}</button>
+      <p class="msm-h">${s.result === 'loss' ? tt('¿Por qué has perdido?', 'Why did you lose?') : tt('¿Qué ha decidido la partida?', 'What decided the battle?')}</p>
+      <div class="msm-why">${shown.map(w => `<button class="msm-chip ${GOOD_K.has(w.k) ? 'g' : 'b'} ${on.has(w.k) ? 'on' : ''}" data-why="${w.k}">${esc(tt(w.es, w.en))}</button>`).join('')}${more ? '' : `<button class="msm-chip more" data-a="whymore">+ ${tt('Más motivos', 'More reasons')}</button>`}</div>
+      <p class="msm-h">${tt('Notas', 'Notes')}</p>
+      <div class="msm-row"><span class="msm-lbl">${tt('Turno', 'Turn')}</span><button class="msm-btn" data-a="etm">−</button><b class="msm-tn">${t ? `T${t}` : tt('General', 'General')}</b><button class="msm-btn" data-a="etp">+</button></div>
+      <div class="msm-row"><input id="msmEndTxt" placeholder="${esc(tt('Qué ha pasado y qué harías', 'What happened and what you would do'))}" autocomplete="off"></div>
+      <div class="msm-marks"><button class="msm-mk bad" data-enote="bplay">✗ ${tt('Mal hecho', 'Bad play')}</button><button class="msm-mk good" data-enote="gplay">✓ ${tt('Buena jugada', 'Good play')}</button><button class="msm-mk" data-enote="note">✎ ${tt('Nota', 'Note')}</button></div>
+      ${UI.linesHTML(x.id, lines)}
+      <p class="msm-h">${tt('Lo que te llevas', 'Your takeaway')}</p>
+      <textarea id="msmLesson" rows="3" placeholder="${esc(tt('Notas finales: qué aprendes de esta partida', 'Final notes: what you learn from this battle'))}">${esc(rv.lesson || '')}</textarea>
+      <button class="msm-btn primary wide" data-a="close">${tt('Hecho', 'Done')}</button>`;
+  },
+  /** Cambia el análisis de la partida abierta en «Análisis» y la deja para mandar al PC. */
+  endSave(f) {
+    const x = UI.endId && DB.get(UI.endId); if (!x) return;
+    DB.put(f(x.m), true);
+  },
+  /** Notas de una partida: las del combate (Live) y, si ya se guardó, las de la partida. */
+  notesOf: mid => { const x = DB.get(mid); return Live.get(mid) || (x && x.m.notes) || ''; },
 
   calcHTML(bt) {
     const team = Teams.current(bt);
@@ -490,9 +531,22 @@ const UI = {
     let L = Teams.calcs(team, me);
     if (foe) { const f = cid(String(foe.species).split('-')[0]); L = L.filter(c => cid(c.t).includes(f)); }
     if (!L.length) return '';
-    return `<p class="msm-h">${tt('Tus cálculos (Mi PC)', 'Your calcs (My PC)')}</p>${UI.calcList(L)}`;
+    return `<p class="msm-h">${tt('Tus cálculos (Mi PC)', 'Your calcs (My PC)')}</p>${UI.calcList(L, me.species, true)}`;
   },
-  calcList: L => `<ul class="msm-calcs">${L.map(c => `<li class="${c.k === 'def' ? 'def' : 'off'}">${c.n ? `<b>${esc(c.n)}:</b> ` : ''}${esc(c.t)}</li>`).join('')}</ul>`,
+  /** Tus cálculos como en el PC: ofensivos y defensivos, por grupos de KO (bien → roll → mal), con el rival, el resultado y el texto en colores. */
+  calcList(L, species, compact) {
+    const en = CFG.lang !== 'es', row = (c, k) => {
+      const b = calcBand(c.t, k), foe = calcFoe(c.t, k), ko = calcKO(c.t), p = calcParts(c.t, k);
+      const txt = p ? `<span class="${p.aMe ? 'cme' : 'cfoe'}">${esc(p.a)}</span>${p.mv ? `<b class="cmv">${esc(p.mv)}</b>` : ''}${esc(p.vs)}<span class="${p.aMe ? 'cfoe' : 'cme'}">${esc(p.d)}</span>${p.res ? `<span class="cres">${esc(p.res)}</span>` : ''}` : esc(c.t);
+      return `<div class="msm-crow b-${b || 'none'}"><span class="msm-cdeco">${foe ? sprite(foe) : '<i></i>'}${ko ? `<em class="msm-cko ${b || 'none'}">${esc(ko)}</em>` : ''}</span><span class="msm-ct">${c.n ? `<b>${esc(c.n)}</b>` : ''}${txt}</span></div>`;
+    };
+    const R = L.map(c => ({ t: c.t, n: c.n, k: calcRole(c, species) }));
+    return ['off', 'def'].map(k => {
+      const S = R.filter(c => c.k === k);
+      if (!S.length) return '';
+      return `<div class="msm-csec"><p class="msm-ck ${k}">${k === 'off' ? tt('Ofensivos', 'Offensive') : tt('Defensivos', 'Defensive')} <small>${S.length}</small></p>${calcBands(S, k).map(g => `${compact && g.L.length === S.length && !g.b ? '' : `<div class="msm-cband ${g.b || 'none'}">${esc(BAND_TXT[k][g.b][en ? 1 : 0])} <small>${g.L.length}</small></div>`}${g.L.map(c => row(c, k)).join('')}`).join('')}</div>`;
+    }).join('');
+  },
 
   teamHTML(bt) {
     const A = Teams.all(), cur = Teams.current(bt), main = Teams.main();
@@ -512,7 +566,7 @@ const UI = {
         ${st ? `<div class="msm-stats">${STATS.map(k => `<span><small>${STAT_TXT[k]}</small>${st[k]}</span>`).join('')}</div>` : ''}
         <div class="msm-moves">${m.moves.map(x => `<span>${esc(x)}</span>`).join('')}</div>
         ${sp.length ? `<p class="msm-h">${tt('Velocidades', 'Speeds')}</p><ul class="msm-spd">${sp.map(e => { const r = spdCalc(m, e, MDex.data); return `<li class="${r ? r.res : ''}"><span>${esc(e.foe)}${e.lbl ? ` <small>${esc(e.lbl)}</small>` : ''}${e.cond && e.cond !== 'n' && SPD_COND[e.cond] ? ` <small>· ${esc(tt(SPD_COND[e.cond][0], SPD_COND[e.cond][1]))}</small>` : ''}</span>${r ? `<b>${r.a} vs ${r.b} · ${r.res === 'out' ? tt('Superas', 'Faster') : r.res === 'tie' ? tt('Empate', 'Tie') : tt('No superas', 'Slower')}</b>` : ''}</li>`; }).join('')}</ul>${spd.note ? `<p class="msm-note">${esc(spd.note)}</p>` : ''}` : ''}
-        ${calcs.length ? `<p class="msm-h">${tt('Cálculos (Mi PC)', 'Calcs (My PC)')}</p>${UI.calcList(calcs)}` : ''}</div></details>`;
+        ${calcs.length ? `<p class="msm-h">${tt('Cálculos (Mi PC)', 'Calcs (My PC)')}</p>${UI.calcList(calcs, m.species)}` : ''}</div></details>`;
     }).join('');
     return out;
   },
@@ -583,11 +637,36 @@ const UI = {
   },
 
   click(e) {
-    const el = e.target.closest && e.target.closest('#msmRoot [data-a], #msmRoot [data-tab], #msmRoot [data-mark], #msmRoot [data-lang], #msmRoot [data-cp], #msmRoot [data-fld], #msmRoot [data-fpick], #msmRoot [data-rcalc]');
+    const el = e.target.closest && e.target.closest('#msmRoot [data-a], #msmRoot [data-tab], #msmRoot [data-mark], #msmRoot [data-lang], #msmRoot [data-cp], #msmRoot [data-fld], #msmRoot [data-fpick], #msmRoot [data-rcalc], #msmRoot [data-ndel], #msmRoot [data-why], #msmRoot [data-enote]');
     if (!el) return;
     e.preventDefault(); e.stopPropagation();
     const d = el.dataset, a = d.a;
-    if (d.tab) { if (UI.open && UI.tab === d.tab) UI.open = false; else { UI.open = true; UI.tab = d.tab; } UI.paint(); return; }
+    if (d.tab) {
+      if (d.tab === 'end') { const b = curBattle(); if (b && DB.get(b.mid) && UI.endId !== b.mid) { UI.endId = b.mid; LS.set('endId', b.mid); UI.endT = null; } }
+      if (UI.open && UI.tab === d.tab) UI.open = false; else { UI.open = true; UI.tab = d.tab; } UI.paint(); return;
+    }
+    if (d.ndel) {
+      const i = d.ndel.lastIndexOf('|'), mid = d.ndel.slice(0, i), n = +d.ndel.slice(i + 1);
+      const txt = UI.notesOf(mid), L = txt.split('\n').filter(l => l.trim());
+      if (!L[n]) return;
+      UI.undo = { mid, txt };
+      L.splice(n, 1); Live.set(mid, L.join('\n'));
+      UI.toast(tt('Nota borrada', 'Note deleted')); UI.paint(); return;
+    }
+    if (d.why) {
+      UI.endSave(m => { const w = new Set((m.review && m.review.why) || []); if (w.has(d.why)) w.delete(d.why); else w.add(d.why); return applyReview(m, { why: REVIEW_KEYS.filter(k => w.has(k)) }); });
+      UI.paint(); return;
+    }
+    if (d.enote) {
+      const x = UI.endId && DB.get(UI.endId); if (!x) return;
+      const i = $q('#msmEndTxt'), v = i ? i.value.trim() : '';
+      if (d.enote === 'note' && !v) { UI.toast(tt('Escribe la nota', 'Write the note'), true); return; }
+      const w = LIVE.find(z => z.k === d.enote), t = UI.endT != null ? UI.endT : ((x.m.summary && x.m.summary.turns) || 0);
+      const line = `${t ? `[T${t}] ` : ''}${w ? `${tt(w.es, w.en)}: ` : ''}${v}`;
+      const cur = UI.notesOf(x.id).replace(/\n+$/, '');
+      Live.set(x.id, cur ? (t ? insertLine(cur, line, t) : `${line}\n${cur}`) : line);
+      UI.toast(t ? `T${t} ✎` : '✎'); UI.paint(); return;
+    }
     if (d.mark) { const r = Live.add(d.mark); if (r) UI.toast(`T${r.t} · ${tt(r.w.es, r.w.en)}`); UI.paint(); return; }
     if (d.lang) { CFG.lang = d.lang; saveCfg(); UI.paint(); return; }
     if (d.cp) { const [side, k] = d.cp.split(':'); CS[side] = k; UI.paint(); return; }
@@ -600,6 +679,10 @@ const UI = {
     else if (a === 'noteadd') { const i = $q('#msmNoteTxt'), v = i ? i.value.trim() : ''; if (!v) { UI.toast(tt('Escribe la nota', 'Write the note'), true); return; } const r = Live.add('', v); if (r) UI.toast(`T${r.t} ✎`); UI.paint(); }
     else if (a === 'tsd') { const b = curBattle(), t = Teams.current(b && readBattle(b)); try { Teams.toShowdown(t); UI.toast(tt('En el Teambuilder', 'In the Teambuilder')); } catch (er) { UI.toast(er.message, true); } }
     else if (a === 'rcopy') UI.rcopy();
+    else if (a === 'nundo') { if (UI.undo) { Live.set(UI.undo.mid, UI.undo.txt); UI.undo = null; UI.toast(tt('Recuperada', 'Restored')); } UI.paint(); }
+    else if (a === 'enda') { UI.endSave(m => { const r = (m.mark && m.mark.r) || '', cur = m.mark && m.mark.a; const na = cur === true ? 'done' : cur === 'done' ? false : true; const x = Object.assign({}, m, { mark: r || na ? { r, a: na } : null }); x.summary = Object.assign({}, m.summary, { mark: x.mark }); return x; }); UI.paint(); }
+    else if (a === 'whymore') { UI.whyMore = UI.endId; UI.paint(); }
+    else if (a === 'etm' || a === 'etp') { const x = DB.get(UI.endId), max = (x && x.m.summary && x.m.summary.turns) || 0, cur = UI.endT != null ? UI.endT : max; UI.endT = Math.max(0, Math.min(max, cur + (a === 'etp' ? 1 : -1))); UI.paint(); }
     else if (a === 'sentok') { for (const x of DB.pending()) DB.put(x.m, false); UI.toast(tt('Dadas por mandadas', 'Marked as sent')); UI.paint(); }
     else if (a === 'load') UI.load();
     else if (a === 'send') UI.send();
@@ -633,6 +716,7 @@ const UI = {
     if (!id || !/^msm/.test(id)) return;
     e.stopPropagation();
     if (id === 'msmLive') { const b = curBattle(); if (b) Live.set(b.mid, t.value); }
+    else if (id === 'msmLesson') UI.endSave(m => applyReview(m, { lesson: t.value }));
     else if (id === 'msmMain' && e.type === 'change') { CFG.main = t.value; saveCfg(); UI.paint(); }
     else if (id === 'msmNames' && e.type === 'change') { CFG.names = t.value; saveCfg(); }
     else if (id === 'msmCap') { CFG.capture = t.checked; saveCfg(); }
@@ -662,6 +746,10 @@ function start() {
       else UI.dock();
     }, 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { Cap.tick(); mute(); } });
+    // Si cierras el combate justo al acabar (p. ej. tras /forfeit), se guarda antes de quitarlo.
+    const guard = (o, f) => { if (o && typeof o[f] === 'function' && !o[f].__msm) { const fn = o[f]; o[f] = function () { try { Cap.tick(); } catch (e) { /* nada */ } return fn.apply(this, arguments); }; o[f].__msm = true; } };
+    const hook = () => { guard(window.app, 'removeRoom'); guard(window.app, 'leaveRoom'); guard(window.PS, 'leave'); guard(window.PS, 'removeRoom'); };
+    hook(); setTimeout(hook, 3000); setTimeout(hook, 10000);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 }

@@ -217,4 +217,103 @@ const unpackSheet =buf => String(buf || '').split(']').filter(Boolean).map(x => 
 /** Set en texto de Showdown (para copiarlo o pegarlo en el Teambuilder). */
 const setText = m => [`${m.species}${m.item ? ` @ ${m.item}` : ''}`, m.ability && `Ability: ${m.ability}`, 'Level: 50', spText(m) && `EVs: ${spText(m)}`, m.nature && `${m.nature} Nature`].concat((m.moves || []).filter(Boolean).map(x => `- ${x}`)).filter(Boolean).join('\n');
 
-if (typeof module !== 'undefined') module.exports = { setText, blankMon, G, STATS, STAT_TXT, cid, parseSets, dexExtract, dexOf, foeSet, damage, speed, statsOf, spText, fieldOf, blankField, unpackSheet, dexName, speciesName, megaOf, spdCalc, SPD_COND };
+/* ---------------- Cálculos de Mi PC, como los enseña el PC (renderer/poke.js: koChance, calcBand, calcFoe…) ---------------- */
+/** ¿Sale este Pokémon (en cualquier forma) en el texto? */
+function nameRe(species) {
+  const e = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const base = String(species || '').split('-')[0];
+  const names = [...new Set([species, base].map(x => String(x || '').trim().toLowerCase()).filter(x => x.length >= 3))];
+  return names.length ? new RegExp(`(^|[^a-z0-9])(${names.map(e).join('|')})(?![a-z0-9])`, 'i') : null;
+}
+/** Ofensivo (tu Pokémon ataca) o defensivo (lo recibe), según dónde sale en el texto; si sale en los dos, lo guardado. */
+function calcRole(c, species) {
+  const k = c && (c.k === 'off' || c.k === 'def') ? c.k : 'off';
+  const m = String((c && c.t) || '').match(/^(.*?)\svs\.?\s(.*?)(?::\s|$)/i), re = nameRe(species);
+  if (!m || !re) return k;
+  const at = re.test(m[1]), df = re.test(m[2]);
+  return at !== df ? (at ? 'off' : 'def') : k;
+}
+/** Probabilidad de KO de un golpe (0–100) leída del cálculo; null si no se sabe. */
+function koChance(t) {
+  t = String(t || '');
+  if (/guaranteed\s+OHKO/i.test(t)) return 100;
+  let m = t.match(/([\d.]+)%\s+chance\s+to\s+OHKO/i);
+  if (m) return +m[1];
+  if (/\d\s*HKO/i.test(t)) return 0;
+  m = t.match(/\(?\s*([\d.]+)\s*-\s*([\d.]+)\s*%\s*\)?/g);
+  if (!m) return null;
+  const r = m[m.length - 1].match(/([\d.]+)\s*-\s*([\d.]+)/), lo = +r[1], hi = +r[2];
+  if (!(hi >= lo)) return null;
+  if (lo >= 100) return 100;
+  if (hi < 100) return 0;
+  return Math.round((hi - 100) / (hi - lo || 1) * 100);
+}
+/** Grupo para ti: good2/good = bien (KO tuyo o sobrevives), mid = roll, bad/bad2 = mal, '' = sin daño. */
+function calcBand(t, k) {
+  const p = koChance(t);
+  if (p == null) return '';
+  const lv = p >= 100 ? 'ko2' : p >= 75 ? 'ko' : p > 25 ? 'mid' : p > 0 ? 'no' : 'no2';
+  if (lv === 'mid') return 'mid';
+  const ko = lv === 'ko' || lv === 'ko2';
+  return (ko === (k === 'off') ? 'good' : 'bad') + (lv.endsWith('2') ? '2' : '');
+}
+const BAND_TXT = {
+  off: { good2: ['100 % debilita', '100% KO'], good: ['75 % debilita', '75% KO'], mid: ['Roll', 'Roll'], bad: ['75 % no debilita', '75% no KO'], bad2: ['100 % no debilita', '100% no KO'], '': ['Otros', 'Other'] },
+  def: { good2: ['100 % sobrevive', '100% survives'], good: ['75 % sobrevive', '75% survives'], mid: ['Roll', 'Roll'], bad: ['75 % debilitado', '75% KOed'], bad2: ['100 % debilitado', '100% KOed'], '': ['Otros', 'Other'] }
+};
+/** El daño máximo del cálculo, para ordenar. */
+function calcDmg(t) {
+  const m = String(t || '').match(/([\d.]+)\s*-\s*([\d.]+)\s*%/g);
+  if (!m) return Infinity;
+  const r = m[m.length - 1].match(/([\d.]+)\s*-\s*([\d.]+)/);
+  return +r[2] * 1000 + +r[1];
+}
+/** Los grupos en orden (lo mejor para ti primero) y, dentro, por daño (ofensivos de mayor a menor, defensivos de menor a mayor). */
+function calcBands(L, k) {
+  const dir = k === 'off' ? -1 : 1, d = x => (Number.isFinite(x.d) ? x.d * dir : Infinity);
+  return ['good2', 'good', 'mid', 'bad', 'bad2', ''].map(b => ({ b, L: L.filter(c => calcBand(c.t, k) === b).map((c, i) => ({ c, i, d: calcDmg(c.t) })).sort((x, y) => d(x) - d(y) || x.i - y.i).map(x => x.c) })).filter(g => g.L.length);
+}
+/** El rival del cálculo (el defensor si es ofensivo, el atacante si es defensivo); '' si no se reconoce. */
+function calcFoe(t, k) {
+  const m = String(t || '').match(/^(.*?)\svs\.?\s(.*?)(?::\s|$)/i);
+  if (!m) return '';
+  const w = (k === 'off' ? m[2] : m[1]).replace(/\([^)]*\)/g, ' ').replace(/\s(in|through|with|after|behind)\s.*$/i, '').trim().split(/\s+/);
+  const sp = x => speciesName(x) || (x.includes('-') && speciesName(x.split('-')[0]) ? x : '');
+  for (let i = 0; i < w.length; i++) {
+    if (/^mega$/i.test(w[i]) && w[i + 1]) { const y = /^[XY]$/.test(w[i + 2] || '') ? `-${w[i + 2]}` : ''; const s = sp(`${w[i + 1]}-Mega${y}`); if (s) return s; }
+    for (const n of [3, 2, 1]) { if (i + n > w.length || /^\d/.test(w[i])) continue; const s = sp(w.slice(i, i + n).join(' ')); if (s) return s; }
+  }
+  return '';
+}
+/** Lo que sale, corto: «OHKO», «6% OHKO», «2HKO» o el rango «45–54%». */
+function calcKO(t) {
+  t = String(t || '');
+  let m = t.match(/guaranteed\s+(\d+|O)HKO/i);
+  if (m) return `${m[1].toUpperCase() === 'O' ? 'O' : m[1]}HKO`;
+  m = t.match(/([\d.]+)%\s+chance\s+to\s+(\d+|O)HKO/i);
+  if (m) return `${Math.max(1, Math.min(99, Math.round(+m[1])))}% ${m[2].toUpperCase() === 'O' ? 'O' : m[2]}HKO`;
+  m = t.match(/possible\s+(\d+|O)HKO/i);
+  if (m) return `${m[1].toUpperCase() === 'O' ? 'O' : m[1]}HKO?`;
+  m = t.match(/([\d.]+)\s*-\s*([\d.]+)\s*%/);
+  return m ? `${m[1]}–${m[2]}%` : '';
+}
+/** El ataque del cálculo («… Aqua Jet vs. …» → «Aqua Jet»). */
+function calcMove(t) {
+  const m = String(t || '').match(/^(.*?)\svs\.?\s/i);
+  if (!m) return '';
+  const w = m[1].replace(/\([^)]*\)/g, ' ').trim().split(/\s+/);
+  for (let n = Math.min(4, w.length); n >= 1; n--) { try { const d = G.moves.get(cid(w.slice(-n).join(' '))); if (d && d.name) return d.name; } catch (e) { /* nada */ } }
+  return '';
+}
+/** Los trozos del cálculo para pintarlos en color: tus datos, el ataque, los del rival y el resultado. */
+function calcParts(t, k) {
+  t = String(t || '');
+  const m = t.match(/^(.*?)(\svs\.?\s)(.*?)(:\s.*)?$/i);
+  if (!m) return null;
+  let pre = m[1], mv = '';
+  const name = calcMove(t);
+  if (name) { const i = pre.toLowerCase().lastIndexOf(name.toLowerCase()); if (i >= 0) { mv = pre.slice(i); pre = pre.slice(0, i); } }
+  return { a: pre, mv, vs: m[2], d: m[3], res: m[4] || '', aMe: k === 'off' };
+}
+
+if (typeof module !== 'undefined') module.exports = { calcRole, koChance, calcBand, calcBands, calcFoe, calcKO, calcMove, calcParts, BAND_TXT, setText, blankMon, G, STATS, STAT_TXT, cid, parseSets, dexExtract, dexOf, foeSet, damage, speed, statsOf, spText, fieldOf, blankField, unpackSheet, dexName, speciesName, megaOf, spdCalc, SPD_COND };

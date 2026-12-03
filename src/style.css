@@ -173,3 +173,47 @@ body.msm-on .ps-room{bottom:calc(50px + env(safe-area-inset-bottom))!important}
 .msm-rvsp>span>span{display:flex;flex-direction:column;align-items:center;line-height:1}
 .msm-rvsp .msm-spr{width:26px;height:26px}
 .msm-rvsp small{font-size:9px;color:var(--muted)}
+/* Cálculos de Mi PC, como en el PC: grupos de KO, rival, resultado y texto en colores */
+.msm-csec{margin:4px 0 8px}
+.msm-ck{margin:6px 0 2px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.msm-ck.off{color:#7fd8ff}.msm-ck.def{color:#ffb38a}
+.msm-ck small{font-weight:400;color:var(--muted)}
+.msm-cband{margin:5px 0 2px;padding:2px 8px;border-radius:6px;border-left:3px solid var(--muted);font-size:12px;font-weight:700;background:rgba(141,153,187,.14)}
+.msm-cband small{font-weight:400;color:var(--muted)}
+.msm-cband.good2{border-color:#4aa8ff;background:rgba(74,168,255,.28)}
+.msm-cband.good{border-color:var(--good);background:rgba(61,220,132,.22)}
+.msm-cband.mid{border-color:var(--warn);background:rgba(255,194,75,.24)}
+.msm-cband.bad{border-color:#ff8a3d;background:rgba(255,138,61,.22)}
+.msm-cband.bad2{border-color:var(--bad);background:rgba(255,107,107,.36)}
+.msm-crow{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;margin:2px 0;background:var(--surface);border-radius:6px}
+.msm-cdeco{flex:none;width:58px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.msm-cdeco .msm-spr{width:36px;height:36px}
+.msm-cdeco>i{width:36px;height:36px}
+.msm-cko{font-style:normal;font-size:10.5px;font-weight:700;line-height:1.2;padding:1px 5px;border-radius:5px;white-space:nowrap;background:rgba(141,153,187,.22)}
+.msm-cko.good2{background:rgba(74,168,255,.32);color:#8fcaff}
+.msm-cko.good{background:rgba(61,220,132,.3);color:var(--good)}
+.msm-cko.mid{background:rgba(255,194,75,.3);color:var(--warn)}
+.msm-cko.bad{background:rgba(255,138,61,.3);color:#ffb07a}
+.msm-cko.bad2{background:rgba(255,107,107,.45);color:#ffd6d2}
+.msm-ct{min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.msm-ct>b:first-child{display:block;color:var(--ink)}
+.msm-ct .cme{color:#7fd8ff}.msm-ct .cfoe{color:#ffb38a}.msm-ct .cmv{color:var(--warn)}.msm-ct .cres{color:var(--ink)}
+/* Notas con × para borrar */
+.msm-line{display:flex;align-items:flex-start;gap:6px}
+.msm-line>span{flex:1;min-width:0}
+.msm-x{flex:none;width:30px;height:30px;margin:-4px -4px -4px 0;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:20px;line-height:1}
+.msm-x:active{background:var(--bad-soft);color:var(--bad)}
+.msm-btn.undo{display:block;margin:0 0 4px auto;font-size:12px}
+/* Análisis al acabar la partida */
+.msm-endh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--surface);border-left:4px solid var(--muted)}
+.msm-endh.win{border-color:var(--good)}.msm-endh.loss{border-color:var(--bad)}
+.msm-endh b{font-size:16px}.msm-endh.win b{color:var(--good)}.msm-endh.loss b{color:var(--bad)}
+.msm-endh small{color:var(--muted);width:100%}
+.msm-mka{width:100%;height:42px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);font-weight:700}
+.msm-mka.pend{border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn)}
+.msm-mka.done{border:1px solid var(--good);background:var(--good-soft);color:var(--good)}
+.msm-why{display:flex;flex-wrap:wrap;gap:6px}
+.msm-why .msm-chip.b.on{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.msm-why .msm-chip.g.on{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.msm-why .msm-chip.more{border-style:dashed;color:var(--muted)}
+#msmLesson,#msmEndTxt{width:100%}
