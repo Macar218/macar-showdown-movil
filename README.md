@@ -3,7 +3,7 @@
 Script para **jugar** en Pokémon Showdown desde el iPhone (Safari, con la app gratuita **Userscripts**) con tus equipos de la app del PC. Nada de análisis aquí: eso va en el PC.
 
 - **Barra de abajo en el combate**: turno, `?` Por analizar · `✗` Mal hecho · `✓` Buena jugada (un toque = una marca en el turno de ahora; el turno se toca para ir a uno anterior), Notas, Calc, Equipo, Rival y PC.
-- **Calc**: el mismo motor que la calculadora del PC (`@smogon/calc` 0.12.0, Champions, nivel 50, Sitrus Berry incluida). Tus 6 con sus puntos exactos y los 6 del rival con su hoja de equipo o lo más usado de la Macar Dex (cambias objeto y reparto con un toque). Lee del combate PS, subidas, estado, clima, campo, Trick Room, Tailwind y pantallas. Debajo, tus cálculos de Mi PC contra ese rival.
+- **Calc**: el mismo motor que la calculadora del PC (`@smogon/calc` con la Reg M-D, Champions, nivel 50, Sitrus Berry incluida). Tus 6 con sus puntos exactos y los 6 del rival con su hoja de equipo o lo más usado de la Macar Dex (cambias objeto y reparto con un toque). Lee del combate PS, subidas, estado, clima, campo, Trick Room, Tailwind y pantallas. Debajo, tus cálculos de Mi PC contra ese rival.
 - **Equipo**: el equipo con el que juegas (el principal o el que llevas en el combate): notas, cada Pokémon con stats a nivel 50, movimientos, velocidades y cálculos de Mi PC. Si creas un equipo en el Teambuilder de Showdown, lo puedes poner de principal.
 - **Rival**: su hoja de equipo siempre a mano: objeto, habilidad, movimientos (subrayado lo que ya ha usado), naturaleza, reparto más usado, velocidad y cómo va cada uno. Sin hoja, lo más usado de la Macar Dex. «Copiar texto» lo copia en formato de Showdown; `±` lo lleva a la calculadora. En cada uno, a cuáles de tus 6 supera en velocidad y de cuáles es más lento. Arriba, tu matchup preparado en el PC contra esos 6 (Plan A, Plan B, a tener en cuenta); en la vista previa te avisa y el botón Rival lleva «MU».
 - **PC**: «Cargar del PC» (equipos.json, pc.json y ajustes.json y matchups.json de OneDrive › Macar Showdown, todos a la vez; tus equipos van solos al Teambuilder) y «Mandar al PC» (tus partidas con sus notas, a OneDrive › Macar Showdown › partidas).
@@ -27,4 +27,4 @@ npm test            # pruebas (motor de daño, sets, archivos y compatibilidad c
 npm run build       # dist/macar-showdown.user.js
 ..\macar-showdown\node_modules\.bin\electron dev\try.js 390 664   # prueba en Showdown con tamaño de iPhone 13 (capturas en dev/salida)
 ```
-`src/parser.js` es una copia del de la app del PC y `vendor/` el motor `@smogon/calc` 0.12.0 (MIT) de la app del PC: si cambian allí, copiarlos.
+`src/parser.js` es una copia del de la app del PC y `vendor/` el motor `@smogon/calc` con la Reg M-D (MIT, ver `vendor/LEEME.md`) de la app del PC: si cambian allí, copiarlos.

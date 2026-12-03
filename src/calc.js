@@ -1,4 +1,4 @@
-// Macar Showdown (móvil) · calculadora: el mismo motor que la app del PC (@smogon/calc 0.12.0, generación 0 = Champions, nivel 50).
+// Macar Showdown (móvil) · calculadora: el mismo motor que la app del PC (@smogon/calc con la Reg M-D, generación 0 = Champions, nivel 50).
 // Sets: los tuyos salen de tus equipos; los del rival, de su hoja de equipo si la enseña o de lo más usado en la Macar Dex.
 // También se carga en Node para las pruebas (test/run.js), con `calc` ya puesto.
 

@@ -123,6 +123,38 @@ t('daño como el motor (Mega, spread y Sitrus Berry)', () => {
   assert.ok(K.damage(zard, inci, 'Heat Wave', rain, 'me').hi < r.hi);
 });
 
+t('Reg M-D: los nuevos en el motor (Heatran, Tatsugiri, Latias, Latios y sus megas)', () => {
+  const [ht, tg, dz] = K.parseSets(`Heatran @ Heatranite
+Ability: Flash Fire
+Level: 50
+EVs: 32 SpA / 32 Spe
+Modest Nature
+- Flash Cannon
+- Heat Wave
+
+Tatsugiri-Droopy @ Life Orb
+Ability: Commander
+Level: 50
+EVs: 32 SpA / 32 Spe
+Timid Nature
+- Draco Meteor
+- Muddy Water
+
+Dondozo @ Leftovers
+Ability: Unaware
+Level: 50
+EVs: 32 HP / 32 Def
+Impish Nature
+- Wave Crash`);
+  assert.strictEqual(K.megaOf(ht), 'Heatran-Mega');
+  const f = K.blankField();
+  for (const [a, d, mv] of [[ht, dz, 'Flash Cannon'], [tg, ht, 'Muddy Water'], [dz, ht, 'Wave Crash']]) { const r = K.damage(a, d, mv, f, 'me'); assert.ok(r && !r.err && r.hi > 0, `${a.species} ${mv}: ${r && r.err}`); }
+  assert.strictEqual(K.statsOf(dz).hp, 150 + 75 + 32);
+  const G = cw.calc.Generations.get(0);
+  for (const s of ['Latias-Mega', 'Latios-Mega', 'Tatsugiri-Curly-Mega', 'Regieleki', 'Greninja-Bond']) assert.ok(G.species.get(s.toLowerCase().replace(/[^a-z0-9]/g, '')), s);
+  for (const i of ['heatranite', 'latiasite', 'latiosite', 'tatsugirinite']) assert.ok(G.items.get(i), i);
+});
+
 t('rival: lo más usado y lo que se ha visto', () => {
   const D = { sets: { garchomp: { a: [['Rough Skin', 90]], m: [['Earthquake', 99], ['Dragon Claw', 80], ['Protect', 70], ['Rock Slide', 60], ['Swords Dance', 10]] } }, csets: { garchomp: { i: [['Choice Scarf', 40], ['Life Orb', 30]], s: [['Jolly', [0, 32, 0, 0, 2, 32], 50], ['Adamant', [2, 32, 0, 0, 0, 32], 20]] } } };
   let g = K.foeSet('Garchomp', D);
